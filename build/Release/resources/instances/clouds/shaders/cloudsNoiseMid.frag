@@ -14,11 +14,6 @@ highp float rand(vec3 co)
     return fract(sin(sn) * c);
 }
 
-vec3 pixilize(vec3 pos)
-{
-	return vec3(floor(pos.x), floor(pos.y), floor(pos.z));
-}
-
 vec3 gradientVec(vec3 co)
 {
 	int v = int(floor(rand(co) * 6.0f));
@@ -41,18 +36,36 @@ float mixSmooth(float a, float b, float t)
 	return mix(a, b, -2.0f * t * t * t + 3.0f * t * t);
 }
 
+float voronoiNoise(vec2 pos, vec2 size, float seed) {
+	vec2 spos = pos / size;
+
+	float minDst = 2.f;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 foffpos = fract(pos + vec2(float(x), float(y)) * size) / size;
+			vec2 offpos = spos + vec2(float(x), float(y));
+			vec2 pixpos = floor(offpos);
+			vec2 fpixpos = floor(foffpos);
+			vec2 seedpos = vec2(rand(vec3(fpixpos.x, fpixpos.y, seed)), rand(vec3(fpixpos.x, fpixpos.y, seed + 1.f)));
+			seedpos += pixpos;
+			minDst = min(minDst, length(spos - seedpos));
+		}
+	}
+	return minDst;
+}
+
 float perlinNoise(vec3 pos, float size)
 {
     vec3 scaledPos = pos / size;
 
-	vec3 vert000 = pixilize(scaledPos);
-	vec3 vertX00 = pixilize(scaledPos + vec3(1.f, 0.f, 0.f));
-	vec3 vert0Y0 = pixilize(scaledPos + vec3(0.f, 1.f, 0.f));
-	vec3 vertXY0 = pixilize(scaledPos + vec3(1.f, 1.f, 0.f));
-	vec3 vert00Z = pixilize(scaledPos + vec3(0.f, 0.f, 1.f));
-	vec3 vertX0Z = pixilize(scaledPos + vec3(1.f, 0.f, 1.f));
-	vec3 vert0YZ = pixilize(scaledPos + vec3(0.f, 1.f, 1.f));
-	vec3 vertXYZ = pixilize(scaledPos + vec3(1.f, 1.f, 1.f));
+	vec3 vert000 = floor(scaledPos);
+	vec3 vertX00 = floor(scaledPos + vec3(1.f, 0.f, 0.f));
+	vec3 vert0Y0 = floor(scaledPos + vec3(0.f, 1.f, 0.f));
+	vec3 vertXY0 = floor(scaledPos + vec3(1.f, 1.f, 0.f));
+	vec3 vert00Z = floor(scaledPos + vec3(0.f, 0.f, 1.f));
+	vec3 vertX0Z = floor(scaledPos + vec3(1.f, 0.f, 1.f));
+	vec3 vert0YZ = floor(scaledPos + vec3(0.f, 1.f, 1.f));
+	vec3 vertXYZ = floor(scaledPos + vec3(1.f, 1.f, 1.f));
 
 	float pg000 = dot(gradientVec(fract(vert000 * size) / size), scaledPos - vert000);
 	float pgX00 = dot(gradientVec(fract(vertX00 * size) / size), scaledPos - vertX00);
@@ -100,5 +113,6 @@ float perlinNoiseCycle(vec3 pos, float stSize, float fade, int octaves)
 }
 
 void main() {
-	noise = min(perlinNoiseCycle(vec3(texPos, 0.f), 0.01f, 0.65f, 8) * perlinNoiseCycle(vec3(texPos, 0.f), 0.1f, 0.5f, 3) * 2.f, 1.f);
+	float pNoise = min(perlinNoiseCycle(vec3(texPos, 0.f), 0.01f, 0.65f, 7) * perlinNoiseCycle(vec3(texPos, 0.f), 0.1f, 0.5f, 3) * 2.f, 1.f);
+	noise = pNoise + (1.f - voronoiNoise(texPos, vec2(0.0004f), 0.f)) * 0.04f + (1.f - voronoiNoise(texPos, vec2(0.0001f), 0.f)) * 0.01f;
 }

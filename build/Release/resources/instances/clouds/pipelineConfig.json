@@ -2,11 +2,25 @@
     "texBuffers":
     [
         {
-            "name": "whiteNoise",
-            "width": 1024,
-            "height": 1024,
+            "name": "test",
+
+            "texturePath": "test.png",
 
             "minFilter": "NEAREST",
+            "magFilter": "NEAREST",
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "format": "RGB",
+            "internalFormat": "RGB"
+        },
+        {
+            "name": "whiteNoise",
+            "width": 180,
+            "height": 180,
+
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
             "magFilter": "NEAREST",
 
             "texWrapS": "REPEAT",
@@ -52,7 +66,7 @@
         {
             "vertPath": "shaders\\normalInterp.vert",
             "fragPath": "shaders\\whiteNoise.frag",
-            "texBuffersIn": [],
+            "texBuffersIn": ["test"],
             "texBufferOut": "whiteNoise",
             "uniformParameters": []
         },

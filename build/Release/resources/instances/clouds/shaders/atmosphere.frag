@@ -23,7 +23,7 @@ vec3 lightDir = normalize(vec3(0.8f, 1.0f, 1.2f));
 vec3 lightColor = vec3(1.0f, 0.98f, 0.9f);
 
 vec3 skyColor = vec3(0.5f, 0.8f, 1.f);
-vec3 ambientLightColor = vec3(0.1f, 0.2f, 0.4f);
+vec3 ambientLightColor = skyColor * 0.5f;
 
 void main() {
     vec3 rayDiraction = normalize(cameraForward / tan(cameraFov * 0.5f / 180.f * 3.1415f) + cameraRight * fragPos.x + cameraUp * fragPos.y);
@@ -32,7 +32,7 @@ void main() {
 	vec3 color = mix(skyColor, lightColor, min(solFactor, 1.f));
 
 	vec4 cloudsValues = texture(clouds, (fragPos * 0.5f * vec2(height / width, 1.f) + 0.5f));
-	vec3 cloudsColor = mix(ambientLightColor * 0.5f, lightColor, cloudsValues.r);
+	vec3 cloudsColor = mix(ambientLightColor, lightColor, cloudsValues.r);
 
     fragColor = mix(mix(color, cloudsColor, cloudsValues.a), skyColor, 1.f - exp(-cloudsValues.z * 0.01f));
 	//fragColor = mix(color, cloudsColor, cloudsValues.a);

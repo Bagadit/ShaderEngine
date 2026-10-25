@@ -25,9 +25,21 @@ vec3 lightDir = normalize(vec3(0.8f, 1.0f, 1.2f));
 
 float cloudsHeight = 0.f;
 
-int noisePixels = 1024;
+highp float rand(vec3 co)
+{
+    highp float a = 12.9898;
+    highp float b = 78.233;
+    highp float c = 43758.5453;
+    highp float dt= dot(vec2(dot(co.xz ,vec2(a,b)), dot(co.yz ,vec2(a,b))) ,vec2(a,b));
+    highp float sn= mod(dt,3.14);
+    return fract(sin(sn) * c);
+}
+
+int noisePixels = 180;
 float noise(vec2 p) {
-	return texture(whiteNoise, p * vec2(width, height) / float(noisePixels)).r;
+	//return texture(whiteNoise, p * 0.5f * height / float(noisePixels)).r * 2.f - 0.5f;
+	//return texture(whiteNoise, p).r * 2.f - 0.5f;
+	return rand(vec3(p.x, p.y, 0.f));
 }
 
 struct vec4x2 {
@@ -71,7 +83,7 @@ float density(vec3 p) {
 	float m = -pow(abs((h * 0.6f + 0.42f) * (exp(-(h * 0.6f + 0.42f) * 10.f) + 1.f)),2) + 1.f;
 	float t = pow((d - 0.35f)* 1.75f, 0.5) * (m + max(h, 0.f) * 0.5f);
 
-	return pow(max((t - 0.4f) * 10.f, 0.f), 0.25f) * 4.0f;
+	return pow(max((t - 0.4f) * 10.f, 0.f), 0.5f) * 8.0f;
 }
 
 int marchLighting = 6;
@@ -109,7 +121,8 @@ vec4 cloudsMarch(vec3 pn, vec3 px) {
 		float t = float(i) * interval;
 		p1 = p2;
 		p2 = mix(pn, px, pow(t, 2));
-		vec3 p = mix(p1, p2, noise(fragPos));
+		float n = noise(fragPos + t * 100.f);
+		vec3 p = mix(p1, p2, n);
 		float interLen = length(p1 - p2);
 		float dens = density(p);
 		
