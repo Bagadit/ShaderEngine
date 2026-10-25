@@ -1,0 +1,5 @@
+CLAMP_TO_EDGE           0x812f
+CLAMP_TO_BORDER         0x812d
+MIRRORED_REPEAT         0x8370
+REPEAT                  0x2901
+MIRROR_CLAMP_TO_EDGE    0x8743

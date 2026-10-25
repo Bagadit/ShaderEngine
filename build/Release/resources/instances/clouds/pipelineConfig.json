@@ -1,0 +1,91 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "whiteNoise",
+            "width": 1024,
+            "height": 1024,
+
+            "minFilter": "NEAREST",
+            "magFilter": "NEAREST",
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "internalFormat": "RED"
+        },
+        {
+            "name": "cloudsNoiseMid",
+            "width": 16384,
+            "height": 16384,
+
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "internalFormat": "RED"
+        },
+        {
+            "name": "cloudsRaw",
+            "screenScale": 0.5,
+
+            "internalFormat": "RGBA32F"
+        },
+        {
+            "name": "clouds",
+            "screenScale": 1.0,
+
+            "internalFormat": "RGBA32F"
+        },
+        {
+            "name": "finalFrame",
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB"
+        }
+    ],
+    "finalTexBuffer": "finalFrame",
+
+    "oneShotShaders":
+    [
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\whiteNoise.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "whiteNoise",
+            "uniformParameters": []
+        },
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\cloudsNoiseMid.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "cloudsNoiseMid",
+            "uniformParameters": []
+        }
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "shaders\\scaledInterp.vert",
+            "fragPath": "shaders\\cloudsMainProc.frag",
+            "texBuffersIn": ["cloudsNoiseMid", "whiteNoise"],
+            "texBufferOut": "cloudsRaw",
+            "uniformParameters": ["@time", "@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        },
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\cloudsPostProc.frag",
+            "texBuffersIn": ["cloudsRaw"],
+            "texBufferOut": "clouds",
+            "uniformParameters": ["@width", "@height"]
+        },
+        {
+            "vertPath": "shaders\\scaledInterp.vert",
+            "fragPath": "shaders\\atmosphere.frag",
+            "texBuffersIn": ["clouds"],
+            "texBufferOut": "finalFrame",
+            "uniformParameters": ["@time", "@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        }
+    ]
+}

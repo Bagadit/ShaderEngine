@@ -1,0 +1,41 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "noise",
+            "width": 1000,
+            "height": 1000,
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "internalFormat": "RED"
+        },
+        {
+            "name": "out",
+            "screenScale": 1.0
+        }
+    ],
+    "finalTexBuffer": "out",
+
+    "oneShotShaders":
+    [
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\perlinNoise.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "noise",
+            "uniformParameters": ["@time"]
+        },
+        {
+            "vertPath": "cycleShaders\\scaledInterp.vert",
+            "fragPath": "cycleShaders\\stretch.frag",
+            "texBuffersIn": ["noise"],
+            "texBufferOut": "out",
+            "uniformParameters": ["@width", "@height"]
+        }
+    ]
+}

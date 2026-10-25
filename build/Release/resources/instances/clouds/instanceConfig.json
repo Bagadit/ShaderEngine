@@ -1,0 +1,11 @@
+{
+    "fullscreen": false,
+    "borderless": false,
+    "width": 1280,
+    "height": 720,
+    "screenshotWidth": 2560,
+    "screenshotHeight": 1440,
+    "frameRate": 80.0,
+    "infoRate": 0.5,
+    "logFPS": true
+}

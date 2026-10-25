@@ -1,0 +1,73 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "image1",
+            "texturePath": "loco.jpg",
+            "internalFormat": "RGB"
+        },
+        {
+            "name": "image2",
+            "texturePath": "screenshot119.png",
+            "internalFormat": "RGB"
+        },
+        {
+            "name": "imageM",
+            "width": 2560,
+            "height": 1440
+        },
+        {
+            "name": "inversion",
+            "screenScale": 1.0,
+
+            "magFilter": "LINEAR",
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+
+            "texWrapS": "CLAMP_TO_EDGE",
+            "texWrapT": "CLAMP_TO_EDGE"
+        },
+        {
+            "name": "tex",
+            "screenScale": 4.0
+        },
+        {
+            "name": "out",
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+            "screenScale": 1.0
+        }
+    ],
+    "finalTexBuffer": "out",
+
+    "oneShotShaders":
+    [
+        {
+            "vertPath": "basic.vert",
+            "fragPath": "oneShotShaders\\merger.frag",
+            "texBuffersIn": ["image1", "image2"],
+            "texBufferOut": "imageM"
+        },
+        {
+            "vertPath": "basic.vert",
+            "fragPath": "oneShotShaders\\invertor.frag",
+            "texBuffersIn": ["imageM"],
+            "texBufferOut": "inversion"
+        }
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "basic.vert",
+            "fragPath": "cycleShaders\\waves.frag",
+            "texBuffersIn": ["inversion"],
+            "texBufferOut": "tex",
+            "uniformParameters": ["@time", "@width", "@height", "@cursorPosition#2", "@scroll", "@scale", "@shift"]
+        },
+        {
+            "vertPath": "cycleShaders\\rayMarching.vert",
+            "fragPath": "cycleShaders\\rayMarching.frag",
+            "texBuffersIn": ["tex"],
+            "texBufferOut": "out",
+            "uniformParameters": ["@width", "@height", "@planeOffset#2", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        }
+    ]
+}

@@ -1,0 +1,26 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "raw",
+            "screenScale": 1.0,
+
+            "magFilter": "LINEAR_MIPMAP_LINEAR"
+        }
+    ],
+    "finalTexBuffer": "raw",
+
+    "oneShotShaders":
+    [
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "cycleShaders\\rayCasting.vert",
+            "fragPath": "cycleShaders\\rayCasting.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "raw",
+            "uniformParameters": ["@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        }
+    ]
+}
