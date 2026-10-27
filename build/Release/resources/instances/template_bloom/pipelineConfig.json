@@ -1,0 +1,39 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "scene",
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB32F"
+        },
+        {
+            "name": "out",
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB"
+        }
+    ],
+    "finalTexBuffer": "out",
+
+    "oneShotShaders":
+    [
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "cycleShaders\\scaledInterp.vert",
+            "fragPath": "cycleShaders\\scene.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "scene",
+            "uniformParameters": ["@width", "@height"]
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\toneMapping.frag",
+            "texBuffersIn": ["scene"],
+            "texBufferOut": "out",
+            "uniformParameters": ["@scale", "@scroll"]
+        }
+    ]
+}
