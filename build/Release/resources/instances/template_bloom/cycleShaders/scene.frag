@@ -1,5 +1,7 @@
 #version 460 core
 
+uniform sampler2D image;
+
 layout (location = 1) uniform float width;
 layout (location = 2) uniform float height;
 
@@ -14,8 +16,8 @@ float figure(vec2 p) {
 }
 
 vec3 white = vec3(1.f);
-vec3 green = vec3(0.f, 1.f, 0.f);
-vec3 complex = vec3(0.5f, 1.f, 0.5f);
+vec3 spectral = vec3(1.f, 0.f, 1.f);
+vec3 complex = vec3(0.5f, 1.f, 0.2f);
 
 vec2 figPos00 = vec2(-1.2f, 0.65f);
 vec3 figColor00 = white * 0.1f;
@@ -50,19 +52,19 @@ vec3 figColor41 = complex * 10.f;
 
 
 vec2 figPos02 = vec2(-1.2f, -0.65f);
-vec3 figColor02 = green * 0.1f;
+vec3 figColor02 = spectral * 0.1f;
 
 vec2 figPos12 = vec2(-0.6f, -0.65f);
-vec3 figColor12 = green * 0.5f;
+vec3 figColor12 = spectral * 0.5f;
 
 vec2 figPos22 = vec2(0.f, -0.65f);
-vec3 figColor22 = green * 1.f;
+vec3 figColor22 = spectral * 1.f;
 
 vec2 figPos32 = vec2(0.6f, -0.65f);
-vec3 figColor32 = green * 2.f;
+vec3 figColor32 = spectral * 2.f;
 
 vec2 figPos42 = vec2(1.2f, -0.65f);
-vec3 figColor42 = green * 10.f;
+vec3 figColor42 = spectral * 10.f;
 
 float k = 0.75f;
 
@@ -89,8 +91,13 @@ void main() {
 		color = mix(color, figColor42, figure((fragPos - figPos42) * k));
 	} else {
 		color = vec3(max(fragPos.x + width / height, 0.f));
-		color *= vec3(2.f, 0.5f, 0.5f);
+		color *= vec3(2.f, 0.f, 0.f);
 	}
+
+	/*vec3 color = texture(image, fragPos / vec2(width / height * 2.f, 2.f) + 0.5f).rgb;
+	color.r += pow(color.r * 1.5f, 2) * 1.5f;
+	color.g += pow(color.g * 1.5f, 2) * 1.5f;
+	color.b += pow(color.b * 1.5f, 2) * 1.5f;*/
 
 	fragColor = color;
 }

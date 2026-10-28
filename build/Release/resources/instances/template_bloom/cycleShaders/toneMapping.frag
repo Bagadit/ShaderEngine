@@ -19,18 +19,16 @@ vec3 gammaCorrection(vec3 color, float gamma) {
 }
 vec3 toneOverdrive(vec3 color, float strength) {
     float koef = pow(max(max(color.r, color.g), color.b) + 0.15f, 16) * strength;
-    //return color + max( exp(-color / strength), 0.f) * koef;
     return max(color, vec3(koef));
 }
 
 void main() {
-    vec3 color = texture(scene, texPos).rgb +
-        (texture(fBlur1, texPos).rgb * 1.f +
-        texture(fBlur2, texPos).rgb * 1.f) * 1.f;
+    vec3 color = texture(scene, texPos).rgb;
+    color += (texture(fBlur1, texPos).rgb * 1.f + texture(fBlur2, texPos).rgb * 1.f) * 2.f;
     
-    color = toneMapping(color, scale);
+    color = toneMapping(color, scale + 1.f);
     color = toneOverdrive(color, 0.1f);
-    color = gammaCorrection(color, exp(scroll * 0.1f));
+    color = gammaCorrection(color, exp(scroll * 0.1f) - 0.3f);
 
     fragColor = color;
 }

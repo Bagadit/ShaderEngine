@@ -2,6 +2,11 @@
     "texBuffers":
     [
         {
+            "name": "image",
+
+            "texturePath": "screenshot119.png"
+        },
+        {
             "name": "scene",
             "screenScale": 1.0,
 
@@ -11,11 +16,17 @@
             "name": "bloomSource",
             "screenScale": 0.5,
 
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT",
+
             "internalFormat": "RGB32F"
         },
         {
             "name": "hBlur1",
             "screenScale": 0.5,
+            
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT",
 
             "internalFormat": "RGB32F"
         },
@@ -23,17 +34,26 @@
             "name": "fBlur1",
             "screenScale": 0.5,
 
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT",
+
             "internalFormat": "RGB32F"
         },
         {
             "name": "hBlur2",
-            "screenScale": 0.2,
+            "screenScale": 0.25,
+
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT",
 
             "internalFormat": "RGB32F"
         },
         {
             "name": "fBlur2",
-            "screenScale": 0.2,
+            "screenScale": 0.25,
+
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT",
 
             "internalFormat": "RGB32F"
         },
@@ -54,7 +74,7 @@
         {
             "vertPath": "cycleShaders\\scaledInterp.vert",
             "fragPath": "cycleShaders\\scene.frag",
-            "texBuffersIn": [],
+            "texBuffersIn": ["image"],
             "texBufferOut": "scene",
             "uniformParameters": ["@width", "@height"]
         },
