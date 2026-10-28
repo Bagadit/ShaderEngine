@@ -8,6 +8,36 @@
             "internalFormat": "RGB32F"
         },
         {
+            "name": "bloomSource",
+            "screenScale": 0.5,
+
+            "internalFormat": "RGB32F"
+        },
+        {
+            "name": "hBlur1",
+            "screenScale": 0.5,
+
+            "internalFormat": "RGB32F"
+        },
+        {
+            "name": "fBlur1",
+            "screenScale": 0.5,
+
+            "internalFormat": "RGB32F"
+        },
+        {
+            "name": "hBlur2",
+            "screenScale": 0.2,
+
+            "internalFormat": "RGB32F"
+        },
+        {
+            "name": "fBlur2",
+            "screenScale": 0.2,
+
+            "internalFormat": "RGB32F"
+        },
+        {
             "name": "out",
             "screenScale": 1.0,
 
@@ -30,8 +60,43 @@
         },
         {
             "vertPath": "cycleShaders\\normalInterp.vert",
-            "fragPath": "cycleShaders\\toneMapping.frag",
+            "fragPath": "cycleShaders\\bloomPrepare.frag",
             "texBuffersIn": ["scene"],
+            "texBufferOut": "bloomSource",
+            "uniformParameters": []
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\blurHor1.frag",
+            "texBuffersIn": ["bloomSource"],
+            "texBufferOut": "hBlur1",
+            "uniformParameters": ["@width"]
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\blurVert1.frag",
+            "texBuffersIn": ["hBlur1"],
+            "texBufferOut": "fBlur1",
+            "uniformParameters": ["@height"]
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\blurHor2.frag",
+            "texBuffersIn": ["fBlur1"],
+            "texBufferOut": "hBlur2",
+            "uniformParameters": ["@width"]
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\blurVert2.frag",
+            "texBuffersIn": ["hBlur2"],
+            "texBufferOut": "fBlur2",
+            "uniformParameters": ["@height"]
+        },
+        {
+            "vertPath": "cycleShaders\\normalInterp.vert",
+            "fragPath": "cycleShaders\\toneMapping.frag",
+            "texBuffersIn": ["scene", "fBlur1", "fBlur2"],
             "texBufferOut": "out",
             "uniformParameters": ["@scale", "@scroll"]
         }

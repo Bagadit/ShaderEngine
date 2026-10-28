@@ -67,7 +67,7 @@ vec3 figColor42 = green * 10.f;
 float k = 0.75f;
 
 void main() {
-	vec3 color = vec3(0.f);
+	vec3 color = vec3(0.2f);
 
 	if (fragPos.y > -0.95f) {
 		color = mix(color, figColor00, figure((fragPos - figPos00) * k));
@@ -89,6 +89,7 @@ void main() {
 		color = mix(color, figColor42, figure((fragPos - figPos42) * k));
 	} else {
 		color = vec3(max(fragPos.x + width / height, 0.f));
+		color *= vec3(2.f, 0.5f, 0.5f);
 	}
 
 	fragColor = color;
