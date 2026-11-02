@@ -1,8 +1,11 @@
 #version 460 core
 
 uniform sampler2D wallsColorMap;
+uniform sampler2D wallsNormalMap;
 uniform sampler2D floorColorMap;
 uniform sampler2D floorNormalMap;
+uniform sampler2D railingsColorMap;
+uniform sampler2D railingsNormalMap;
 
 layout (location = 3) uniform float cameraFov;
 
@@ -57,9 +60,15 @@ float sdRoundBox(vec3 p, vec3 b, float r) {
 	return min(max(q.x, max(q.y, q.z)), 0.f) + length(max(q, 0.f)) - r;
 }
 
-float sdTorus(vec3 p, vec2 t)
+float sdYTorus(vec3 p, vec2 t)
 {
   vec2 q = vec2(length(p.xz) - t.x, p.y);
+  return length(q) - t.y;
+}
+
+float sdXTorus(vec3 p, vec2 t)
+{
+  vec2 q = vec2(length(p.yz) - t.x, p.x);
   return length(q) - t.y;
 }
 
@@ -75,6 +84,9 @@ float sdScene(vec3 p) {
 
 	float platformDist = -sdRoundBox(fp * vec3(1.f, 0.f, 1.f), vec3(0.795f), 0.01f);
 	platformDist = smax(platformDist, abs(fp.y) - 0.01f, 0.01f);
+
+	platformDist = smax(platformDist, -sdRoundBox(fp - vec3(0.85f, 0.f, -0.75f), vec3(0.05f), 0.01f), 0.01f);
+	platformDist = smax(platformDist, -sdRoundBox(fp - vec3(-0.85f, 0.f, 0.75f), vec3(0.05f), 0.01f), 0.01f);
 
 	float xTunnelDist = -sdRoundBox(fp - vec3(0.f, 0.2f, 0.f), vec3(4.f, 0.2f, 0.5f), 0.01f);
 	float yTunnelDist = -sdRoundBox(fp - vec3(0.f, 0.2f, 0.f), vec3(0.5f, 0.2f, 4.f), 0.01f);
@@ -100,6 +112,19 @@ float sdScene(vec3 p) {
 	);
 	railingsDist = min(railingsDist, sdYCapsule(fpz, 0.12f, railingRadius));
 
+	vec3 fpy = vec3(
+		fp.x,
+		(fract(fp.y / 0.06f + 0.5f) - 0.5f) * 0.06f,
+		fp.z
+	);
+	railingsDist = min(railingsDist, sdYCapsule(fp - vec3(0.8f, -1.f, -0.7f), 2.f, railingRadius));
+	railingsDist = min(railingsDist, sdYCapsule(fp - vec3(0.8f, -1.f, -0.8f), 2.f, railingRadius));
+	railingsDist = min(railingsDist, sdZCapsule(fpy - vec3(0.8f, 0.0f, -0.8f), 0.1f, railingRadius));
+
+	railingsDist = min(railingsDist, sdYCapsule(fp - vec3(-0.8f, -1.f, 0.7f), 2.f, railingRadius));
+	railingsDist = min(railingsDist, sdYCapsule(fp - vec3(-0.8f, -1.f, 0.8f), 2.f, railingRadius));
+	railingsDist = min(railingsDist, sdZCapsule(fpy - vec3(-0.8f, 0.0f, 0.7f), 0.1f, railingRadius));
+
 	return smin(wallsDist,min(platformDist, railingsDist), 0.005f);
 }
 
@@ -121,10 +146,16 @@ float calcLightShadows(vec3 p, vec3 n, vec3 tn, vec3 l, vec3 r, float s) {
 	vec3 q = p - l;
 	float factor = 1.f;
 	vec3 rayPos = p + tn * 0.01f;
+	float lastDist = 0.f;
 	for (float i = 0; i < 1.f; i += 0.01f) {
 		float dist = min(sdScene(rayPos), length(rayPos - l));
-		if (length(l - rayPos) < 0.01f) {
-			factor = 1.f;
+
+		if (dist > lastDist) {
+			factor = min(factor, (dist - 0.001f) * 200.f);
+		}
+		lastDist = dist;
+
+		if (length(l - rayPos) < 0.1f) {
 			break;
 		}
 		if (dist < 0.001f) {
@@ -218,7 +249,7 @@ vec3 rayMarch() {
 
 	float floorFactor = clamp(2.f - abs(fract(rayPos.y + 0.5f) - 0.5f) * 100.f, 0.f, 1.f);
 	float railingsFactor = clamp(1.f - (max(abs((fract(rayPos.x * 0.4f + 0.5f) - 0.5f) / 0.4),
-		abs((fract(rayPos.z * 0.4f + 0.5f) - 0.5f) / 0.4f)) - 0.81f) * 20.f, 0.f, 1.f);
+		abs((fract(rayPos.z * 0.4f + 0.5f) - 0.5f) / 0.4f)) - 0.81f) * 40.f, 0.f, 1.f);
 
 	vec3 trueNormal = normalize(sdSceneGradient(rayPos));
 
@@ -229,30 +260,58 @@ vec3 rayMarch() {
 
 	vec4 floorTexPlaced = texture(floorColorMap, rayPos.xz * 2.f);
 
-	vec4 railingsTexXY = texture(floorColorMap, rayPos.xy * 2.f);
-	vec4 railingsTexXZ = texture(floorColorMap, rayPos.xz * 2.f);
-	vec4 railingsTexYZ = texture(floorColorMap, vec2(rayPos.z, rayPos.y) * 2.f);
+	vec4 railingsTexXY = texture(railingsColorMap, rayPos.xy * 2.f);
+	vec4 railingsTexXZ = texture(railingsColorMap, rayPos.xz * 2.f);
+	vec4 railingsTexYZ = texture(railingsColorMap, vec2(rayPos.z, rayPos.y) * 2.f);
 	vec4 railingsTexPlaced = railingsTexXY * pow(abs(trueNormal.z), 2) + railingsTexXZ * pow(abs(trueNormal.y), 2) + railingsTexYZ * pow(abs(trueNormal.x), 2);
 
 	vec4 texPlaced = mix(wallsTexPlaced, floorTexPlaced, floorFactor);
 	texPlaced = mix(texPlaced, railingsTexPlaced, railingsFactor);
 
-	//vec2 chn = vec2(sin(rayPos.x * 400.f) * 0.1f, sin(rayPos.z * 400.f) * 0.1f);
-	vec2 chn = mix(vec2(0.5f), texture(floorNormalMap, rayPos.xz * 2.f).rg, floorFactor) - 0.5f;
-	//chn = vec2(0.f);
-	vec3 nXY = vec3(chn.x, chn.y, 1.f);
-	vec3 nXZ = vec3(chn.x, 1.f, chn.y);
-	vec3 nYZ = vec3(1.f, chn.y, chn.x);
-	vec3 nXYn = vec3(chn.x, chn.y, -1.f);
-	vec3 nXZn = vec3(chn.x, -1.f, chn.y);
-	vec3 nYZn = vec3(-1.f, chn.y, chn.x);
-	vec3 nPlaced = nXY * pow(max(trueNormal.z, 0.f), 1) + nXZ * pow(max(trueNormal.y, 0.f), 1) + nYZ * pow(max(trueNormal.x, 0.f), 1) +
-		nXYn * pow(max(-trueNormal.z, 0.f), 1) + nXZn * pow(max(-trueNormal.y, 0.f), 1) + nYZn * pow(max(-trueNormal.x, 0.f), 1);
-	vec3 normal = normalize(nPlaced);
+
+
+	vec2 wallsChnXY = texture(wallsNormalMap, rayPos.xy * 0.5f).rg - 0.5f;
+	vec2 wallsChnXZ = texture(wallsNormalMap, rayPos.xz * 0.5f).rg - 0.5f;
+	vec2 wallsChnYZ = texture(wallsNormalMap, vec2(rayPos.z, rayPos.y) * 0.5f).rg - 0.5f;
+	vec3 wallsNormalPlaced = normalize(
+		vec3(wallsChnXY.xy, 1.f) * max(trueNormal.z, 0.f) +
+		vec3(wallsChnXZ.x, 1.f, wallsChnXZ.y) * max(trueNormal.y, 0.f) +
+		vec3(1.f, wallsChnYZ.xy) * max(trueNormal.x, 0.f) +
+		vec3(wallsChnXY.xy, -1.f) * max(-trueNormal.z, 0.f) +
+		vec3(wallsChnXZ.x, -1.f, wallsChnXZ.y) * max(-trueNormal.y, 0.f) +
+		vec3(-1.f, wallsChnYZ.xy) * max(-trueNormal.x, 0.f)
+	);
+
+	vec2 floorChnXY = texture(floorNormalMap, rayPos.xy * 2.f).rg - 0.5f;
+	vec2 floorChnXZ = texture(floorNormalMap, rayPos.xz * 2.f).rg - 0.5f;
+	vec2 floorChnYZ = texture(floorNormalMap, vec2(rayPos.z, rayPos.y) * 2.f).rg - 0.5f;
+	vec3 floorNormalPlaced = normalize(
+		vec3(floorChnXY.xy, 1.f) * max(trueNormal.z, 0.f) +
+		vec3(floorChnXZ.x, 1.f, floorChnXZ.y) * max(trueNormal.y, 0.f) +
+		vec3(1.f, floorChnYZ.xy) * max(trueNormal.x, 0.f) +
+		vec3(floorChnXY.xy, -1.f) * max(-trueNormal.z, 0.f) +
+		vec3(floorChnXZ.x, -1.f, floorChnXZ.y) * max(-trueNormal.y, 0.f) +
+		vec3(-1.f, floorChnYZ.xy) * max(-trueNormal.x, 0.f)
+	);
+
+	vec2 railingsChnXY = texture(railingsNormalMap, rayPos.xy * 4.f).rg - 0.5f;
+	vec2 railingsChnXZ = texture(railingsNormalMap, rayPos.xz * 4.f).rg - 0.5f;
+	vec2 railingsChnYZ = texture(railingsNormalMap, vec2(rayPos.z, rayPos.y) * 4.f).rg - 0.5f;
+	vec3 railingsNormalPlaced = normalize(
+		vec3(railingsChnXY.xy, 1.f) * max(trueNormal.z, 0.f) +
+		vec3(railingsChnXZ.x, 1.f, railingsChnXZ.y) * max(trueNormal.y, 0.f) +
+		vec3(1.f, railingsChnYZ.xy) * max(trueNormal.x, 0.f) +
+		vec3(railingsChnXY.xy, -1.f) * max(-trueNormal.z, 0.f) +
+		vec3(railingsChnXZ.x, -1.f, railingsChnXZ.y) * max(-trueNormal.y, 0.f) +
+		vec3(-1.f, railingsChnYZ.xy) * max(-trueNormal.x, 0.f)
+	);
+
+	vec3 normal = mix(wallsNormalPlaced, floorNormalPlaced, floorFactor);
+	normal = mix(normal, railingsNormalPlaced, railingsFactor);
 
 	vec3 reflected = reflect(rayDiraction, normal);
 	float lighting = sceneLightingShadows(rayPos, normal, trueNormal, reflected, texPlaced.a);
-	vec3 surfColor = texPlaced.rgb * (lighting + 0.1f) * lightColor;
+	vec3 surfColor = texPlaced.rgb * (lighting + 0.2f) * lightColor;
 
 	return mix(surfColor, scatterColor, scattering);
 }

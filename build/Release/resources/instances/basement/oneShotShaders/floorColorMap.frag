@@ -126,9 +126,6 @@ void main() {
 
 	diffuse *= (1.f - plateNoise) * 0.25f + 1.f;
 
-	vec3 pops = mix(vec3(0.5f), vec3(1.f), perlinNoiseCycle(vec3(texPos * vec2(0.1f, 10.f), 0.f), 0.1f, 0.95f, 5));
-
 	float popsFactor = pow(clamp((sin(texPos.x * 100.f) + sin(texPos.y * 200.f)) * 0.5f + 0.25f, 0.f, 1.f), 20);
-	//diffuse = mix(diffuse, pops, popsFactor);
 	fragColor = vec4(diffuse, speqular * 0.75f);
 }

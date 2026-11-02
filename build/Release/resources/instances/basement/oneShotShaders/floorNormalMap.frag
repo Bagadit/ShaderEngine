@@ -113,10 +113,9 @@ float perlinNoiseCycle(vec3 pos, float stSize, float fade, int octaves)
 }
 
 float heightFunc(vec2 p) {
-	float h = 1.f;
-	h -= min(abs(fract(p.x * 5.f + 0.5f) - 0.5f) * 40.f, 1.f) * 0.002f;
-	h -= min(abs(fract(p.y * 5.f + 0.5f) - 0.5f) * 40.f, 1.f) * 0.002f;
-	//h = sin(p.x * 100.f) * 0.01f;
+	float h = perlinNoiseCycle(vec3(p, 1.f), 0.1f, 0.8f, 8) * 0.004f;
+	h -= (1.f - exp(-min(abs(fract(p.x * 5.f + 0.5f) - 0.5f) * 40.f, 10.f))) * 0.002f;
+	h -= (1.f - exp(-min(abs(fract(p.y * 5.f + 0.5f) - 0.5f) * 40.f, 10.f))) * 0.002f;
 	return h;
 }
 

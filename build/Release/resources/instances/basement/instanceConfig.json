@@ -3,8 +3,8 @@
     "borderless": true,
     "width": 1024,
     "height": 1024,
-    "screenshotWidth": 1920,
-    "screenshotHeight": 1080,
+    "screenshotWidth": 7680,
+    "screenshotHeight": 4320,
     "frameRate": 165.0,
     "infoRate": 0.5,
     "logFPS": true
