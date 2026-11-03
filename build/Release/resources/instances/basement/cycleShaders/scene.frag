@@ -60,18 +60,6 @@ float sdRoundBox(vec3 p, vec3 b, float r) {
 	return min(max(q.x, max(q.y, q.z)), 0.f) + length(max(q, 0.f)) - r;
 }
 
-float sdYTorus(vec3 p, vec2 t)
-{
-  vec2 q = vec2(length(p.xz) - t.x, p.y);
-  return length(q) - t.y;
-}
-
-float sdXTorus(vec3 p, vec2 t)
-{
-  vec2 q = vec2(length(p.yz) - t.x, p.x);
-  return length(q) - t.y;
-}
-
 float railingRadius = 0.005f;
 float sdScene(vec3 p) {
 	vec3 fp = vec3(
@@ -164,7 +152,7 @@ float calcLightShadows(vec3 p, vec3 n, vec3 tn, vec3 l, vec3 r, float s) {
 		}
 		rayPos += normalize(l - rayPos) * dist;
 	}
-	float diffuse = factor / (q.x * q.x + q.y * q.y + q.z * q.z) * max(-dot(normalize(q), n), 0.f);
+	float diffuse = factor / (q.x * q.x + q.y * q.y + q.z * q.z) * max(-dot(normalize(q), normalize(n)), 0.f);
 	float specular = factor * pow(max(dot(normalize(r), -normalize(q)), 0.f), pow(s, 2) * 300.f + 1.f) * pow(s, 2) * 8.f;
 	return diffuse + specular;
 }
