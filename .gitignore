@@ -33,3 +33,5 @@ build/*
 build/Release/*
 !build/Release/*.exe
 !build/Release/resources/
+
+screenshots/
