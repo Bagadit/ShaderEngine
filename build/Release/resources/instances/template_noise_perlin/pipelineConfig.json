@@ -1,0 +1,46 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "perlinNoise",
+
+            "width": 1024,
+            "height": 1024,
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "magFilter": "LINEAR",
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+
+            "internalFormat": "RED"
+        },
+        {
+            "name": "display",
+
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB"
+        }
+    ],
+    "finalTexBuffer": "display",
+
+    "oneShotShaders": [],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\perlinNoise.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "perlinNoise",
+            "uniformParameters": ["@time"]
+        },
+        {
+            "vertPath": "shaders\\scaledInterp.vert",
+            "fragPath": "shaders\\display.frag",
+            "texBuffersIn": ["perlinNoise"],
+            "texBufferOut": "display",
+            "uniformParameters": ["@width", "@height"]
+        }
+    ]
+}
