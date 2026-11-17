@@ -1,0 +1,45 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "tex",
+            
+            "width": 8192,
+            "height": 4096,
+
+            "magFilter": "LINEAR",
+            "minFilter": "LINEAR",
+
+            "texWrapS": "MIRRORED_REPEAT",
+            "texWrapT": "MIRRORED_REPEAT"
+        },
+        {
+            "name": "raw",
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB4"
+        }
+    ],
+    "finalTexBuffer": "raw",
+
+    "oneShotShaders":
+    [
+        {
+            "vertPath": "baseShaders\\normalInterp.vert",
+            "fragPath": "oneShotShaders\\texGen.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "tex",
+            "uniformParameters": []
+        }
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "baseShaders\\scaledInterp.vert",
+            "fragPath": "cycleShaders\\rayCasting.frag",
+            "texBuffersIn": ["tex"],
+            "texBufferOut": "raw",
+            "uniformParameters": ["@time", "@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        }
+    ]
+}
