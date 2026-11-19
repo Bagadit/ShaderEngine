@@ -1,0 +1,69 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "tex",
+
+            "width": 2048,
+            "height": 2048,
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "magFilter": "LINEAR",
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+
+            "internalFormat": "RGB"
+        },
+        {
+            "name": "map",
+
+            "width": 16384,
+            "height": 16384,
+
+            "texWrapS": "REPEAT",
+            "texWrapT": "REPEAT",
+
+            "magFilter": "LINEAR",
+            "minFilter": "LINEAR_MIPMAP_LINEAR",
+
+            "internalFormat": "R32F"
+        },
+        {
+            "name": "out",
+
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB"
+        }
+    ],
+    "finalTexBuffer": "out",
+
+    "oneShotShaders":
+    [
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\texGen.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "tex",
+            "uniformParameters": []
+        },
+        {
+            "vertPath": "shaders\\normalInterp.vert",
+            "fragPath": "shaders\\mapGen.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "map",
+            "uniformParameters": []
+        }
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "shaders\\scaledInterp.vert",
+            "fragPath": "shaders\\rayCasting.frag",
+            "texBuffersIn": ["tex", "map"],
+            "texBufferOut": "out",
+            "uniformParameters": ["@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+        }
+    ]
+}
