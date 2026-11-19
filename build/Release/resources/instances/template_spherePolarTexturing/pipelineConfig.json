@@ -4,8 +4,8 @@
         {
             "name": "tex",
             
-            "width": 16384,
-            "height": 8192,
+            "width": 8192,
+            "height": 4096,
 
             "magFilter": "LINEAR",
             "minFilter": "LINEAR",

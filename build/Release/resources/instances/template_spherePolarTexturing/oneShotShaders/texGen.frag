@@ -132,8 +132,8 @@ vec3 absoluteCoord(vec2 p) {
 
 void main() {
 	vec3 pos = absoluteCoord(texPos);
-	float noise = perlinNoiseCycle(pos * 0.75f, vec3(0.5f), 0.75f, 10);
-	//fragColor = vec3(-cos(noise * PI) * 0.5f + 0.5f);
+	float noise = perlinNoiseCycle(pos * 0.75f, vec3(0.5f), 0.75f, 12);
+	fragColor = vec3(-cos(noise * PI) * 0.5f + 0.5f);
 	//fragColor = vec3(noise);
-	fragColor = vec3((noise > 0.5f) ? 0.9f: 0.5f);
+	//fragColor = vec3((noise > 0.5f) ? 0.9f: 0.5f);
 }
