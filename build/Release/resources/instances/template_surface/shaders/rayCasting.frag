@@ -57,14 +57,14 @@ void main() {
 
 	for (int i = 0; i < 100; i++) {
 		float height = heightFunc(intersection.xz) + planePos;
-		if (intersection.y - height <= 0.1f) {
+		if (abs(intersection.y - height) <= 0.01f) {
 			break;
 		}
 		if (intersection.y > planePos + 0.0001f) {
 			planeSolution.w = 0.f;
 			break;
 		}
-		intersection += rayDiraction * (intersection.y - height) * 0.5f;
+		intersection += rayDiraction * (intersection.y - height) * 0.75f;
 	}
 
 	vec3 objectColor = texture(tex, intersection.xz * 0.1f).rgb;
