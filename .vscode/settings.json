@@ -1,20 +1,11 @@
 {
-    // Главная настройка: разделять сборки по типу
     "cmake.buildDirectory": "${workspaceFolder}/build/${buildType}",
     
-    // Дополнительные полезные настройки
     "cmake.buildType": "${buildType}",
     "cmake.configureOnEdit": false,
     "cmake.autoSelectActiveFolder": false,
-    
-    // Для MinGW указываем генератор
+
     "cmake.generator": "MinGW Makefiles",
-    
-    // Цветовая схема для статус-бара (опционально)
-    /*"workbench.colorCustomizations": {
-        "statusBar.background": "#005500",
-        "statusBar.foreground": "#ffffff"
-    }*/
 
     //"files.exclude": {
     //    "**/build/**": true

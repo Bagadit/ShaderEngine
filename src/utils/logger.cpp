@@ -1,5 +1,6 @@
 #include "logger.hpp"
 
+#include <iomanip>
 #include <chrono>
 
 void Logger::logPure(MessageType mesType, const std::string& asName, const std::string& message, std::ostream* out, int objectID) {
