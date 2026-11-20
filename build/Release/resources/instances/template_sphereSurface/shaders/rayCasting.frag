@@ -8,6 +8,8 @@ layout (location = 5) uniform vec3 cameraRight;
 layout (location = 6) uniform vec3 cameraUp;
 layout (location = 7) uniform vec3 cameraForward;
 
+layout (location = 8) uniform float time;
+
 uniform sampler2D tex;
 uniform sampler2D map;
 
@@ -17,11 +19,48 @@ out vec3 fragColor;
 
 float PI = acos(-1);
 
-vec3 lightDir = normalize(vec3(0.8f, 1.f, 1.2f));
+//vec3 lightDir = normalize(vec3(0.8f, 1.f, 1.2f));
+vec3 lightDir = normalize(vec3(cos(time * 0.1f), cos(time * 0.1f), sin(time * 0.1f)));
 vec3 lightColor = vec3(1.0f, 0.98f, 0.9f);
 
 vec3 spherePos = vec3(0.f, 0.f, -3.f);
 float sphereRadius = 1.f;
+
+/*
+	random generator
+    by Spatial
+    05 July 2013
+	https://stackoverflow.com/questions/4200224/random-noise-functions-for-glsl
+*/
+
+uint hash( uint x ) {
+    x += ( x << 10u );
+    x ^= ( x >>  6u );
+    x += ( x <<  3u );
+    x ^= ( x >> 11u );
+    x += ( x << 15u );
+    return x;
+}
+
+uint hash( uvec2 v ) { return hash( v.x ^ hash(v.y)                         ); }
+uint hash( uvec3 v ) { return hash( v.x ^ hash(v.y) ^ hash(v.z)             ); }
+uint hash( uvec4 v ) { return hash( v.x ^ hash(v.y) ^ hash(v.z) ^ hash(v.w) ); }
+
+float floatConstruct( uint m ) {
+    const uint ieeeMantissa = 0x007FFFFFu;
+    const uint ieeeOne      = 0x3F800000u;
+
+    m &= ieeeMantissa;
+    m |= ieeeOne;
+
+    float  f = uintBitsToFloat( m );
+    return f - 1.0;
+}
+
+float rand( float x ) { return floatConstruct(hash(floatBitsToUint(x))); }
+float rand( vec2  v ) { return floatConstruct(hash(floatBitsToUint(v))); }
+float rand( vec3  v ) { return floatConstruct(hash(floatBitsToUint(v))); }
+float rand( vec4  v ) { return floatConstruct(hash(floatBitsToUint(v))); }
 
 struct vec4x2 {
 	vec4 v1;
@@ -61,7 +100,7 @@ vec2 polarCoord(vec3 p) {
 }
 
 float depthFunc(vec3 p) {
-	return texture(map, polarCoord(p)).w;
+	return texture(map, polarCoord(p)).b;
 }
 
 void main() {
@@ -94,10 +133,21 @@ void main() {
 	}
 
 	vec3 surfaceColor = texture(tex, polarCoord(rayPos - spherePos)).rgb;
-	vec3 normal = texture(map, polarCoord(rayPos - spherePos)).rgb;
+	vec2 g = texture(map, polarCoord(rayPos - spherePos)).rg * 2.f - 1.f;
+	vec3 n = vec3(g.x, sqrt(1.f - g.x * g.x - g.y * g.y), g.y);
+	vec3 yt = normalize(rayPos - spherePos);
+	vec3 xt = normalize(cross(yt, vec3(0.f, 1.f, 0.f)));
+	vec3 zt = normalize(cross(xt, yt));
+	mat3 trn = mat3(
+		xt.x, yt.x, zt.x,
+		xt.y, yt.y, zt.y,
+		xt.z, yt.z, zt.z
+	);
+	vec3 normal = n * trn;
+
 	surfaceColor *= max(dot(lightDir, normal), 0.f);
 
 	color = mix(color, surfaceColor, collided);
 	
-	fragColor = color;
+	fragColor = color + (rand(fragPos) - 0.5f) / 255.f;
 }

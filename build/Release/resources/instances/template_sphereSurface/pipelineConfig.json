@@ -4,8 +4,8 @@
         {
             "name": "tex",
 
-            "width": 16384,
-            "height": 8192,
+            "width": 4096,
+            "height": 2048,
 
             "texWrapS": "CLAMP_TO_EDGE",
             "texWrapT": "CLAMP_TO_EDGE",
@@ -18,8 +18,8 @@
         {
             "name": "map",
 
-            "width": 16384,
-            "height": 8192,
+            "width": 4096,
+            "height": 2048,
 
             "texWrapS": "CLAMP_TO_EDGE",
             "texWrapT": "CLAMP_TO_EDGE",
@@ -27,7 +27,7 @@
             "magFilter": "LINEAR",
             "minFilter": "LINEAR",
 
-            "internalFormat": "RGBA32F"
+            "internalFormat": "RGB16F"
         },
         {
             "name": "out",
@@ -63,7 +63,7 @@
             "fragPath": "shaders\\rayCasting.frag",
             "texBuffersIn": ["tex", "map"],
             "texBufferOut": "out",
-            "uniformParameters": ["@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
+            "uniformParameters": ["@time", "@width", "@height", "@cameraFov", "@cameraPosition#3", "@cameraForward#3", "@cameraRight#3", "@cameraUp#3"]
         }
     ]
 }

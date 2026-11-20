@@ -4,7 +4,7 @@ layout (location = 2) uniform float time;
 
 in vec2 texPos;
 
-out vec4 fragColor;
+out vec3 fragColor;
 
 float PI = acos(-1);
 
@@ -164,28 +164,37 @@ float voronoiNoiseCycle(vec3 pos, vec3 stSize, float fade, int octaves)
 vec3 absoluteCoord(vec2 p) {
 	vec2 a = vec2(p.x * PI * 2.f, (p.y - 0.5f) * PI);
 	float dxz = cos(a.y);
-	return vec3(-sin(a.x) * dxz, cos(a.x) * dxz, -sin(a.y));
+	return vec3(cos(a.x) * dxz, sin(a.y), sin(a.x) * dxz);
 }
 
 float depthFunc(vec3 p) {
-	return (1.f - voronoiNoiseCycle(p * 0.5f + 0.5f, vec3(0.5f), 0.5f, 4)) * 0.2f + 
+	return (1.f - voronoiNoiseCycle(p * 0.5f + 0.5f, vec3(0.5f), 0.5f, 4)) * 0.3f + 
 		perlinNoiseCycle(p * 0.5f + 0.5f, vec3(0.01f), 0.5f, 5) * 0.005f;
 }
 
 float elevation(vec3 p) {
-	return depthFunc(p) + length(p) - 1.f;
+	return depthFunc(normalize(p)) + length(p) - 1.f;
 }
 
-float diff = 0.0001f;
+float diff = 0.001f;
 void main() {
 	vec3 coord = absoluteCoord(texPos);
 	float depth = depthFunc(coord);
 
-	float h000 = elevation(coord);
-	float hX00 = elevation(coord + vec3(diff, 0.f, 0.f));
-	float h0Y0 = elevation(coord + vec3(0.f, diff, 0.f));
-	float h00Z = elevation(coord + vec3(0.f, 0.f, diff));
-	vec3 gradient = vec3(h000 - hX00, h000 - h0Y0, h000 - h00Z) / diff;
+	vec3 yt = coord;
+	vec3 xt = normalize(cross(yt, vec3(0.f, 1.f, 0.f)));
+	vec3 zt = normalize(cross(xt, yt));
+	mat3 trn = mat3(
+		xt.x, yt.x, zt.x,
+		xt.y, yt.y, zt.y,
+		xt.z, yt.z, zt.z
+	);
 
-	fragColor = vec4(normalize(gradient), depth);
+	float h00 = -depth;
+	float hX0 = -depthFunc(coord + vec3(diff, 0.f, 0.f) * trn);
+	float h0Y = -depthFunc(coord + vec3(0.f, 0.f, diff) * trn);
+	vec2 gradient = vec2(hX0 - h00, h0Y - h00) / diff;
+	vec3 n = normalize(vec3(-gradient.x, 1.f, -gradient.y));
+
+	fragColor = vec3(n.xz * 0.5f + 0.5f, depth);
 }

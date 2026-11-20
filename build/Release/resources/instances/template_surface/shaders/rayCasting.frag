@@ -73,8 +73,8 @@ void main() {
 	float h00 = heightFunc(intersection.xz);
 	float hX0 = heightFunc(intersection.xz + vec2(diff, 0.f));
 	float h0Y = heightFunc(intersection.xz + vec2(0.f, diff));
-	vec2 gradient = vec2(h00 - hX0, h00 - h0Y) / diff;
-	vec3 normal = normalize(vec3(gradient.x, 1.f, gradient.y));
+	vec2 gradient = vec2( hX0 - h00, h0Y - h00) / diff;
+	vec3 normal = normalize(vec3(-gradient.x, 1.f, -gradient.y));
 
 	vec3 olColor = objectColor * max(dot(lightDir, normal) * 0.8f + 0.2f, 0.2f);
 	olColor = mix(olColor, skyColor, 1.f - exp(-length(cameraPosition - intersection.xyz) * 0.005f));
