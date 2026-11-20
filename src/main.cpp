@@ -98,7 +98,7 @@ int main(int argc, char* argv[]) {
     } else {
         Event::init(tryToGetConfig.template operator()<int>("width", 1000), tryToGetConfig.template operator()<int>("height", 1000));
     }
-    string windowTitle = "Shader Engine: " + instanceName;
+    string windowTitle = "Shader Engine 0.1.0 - " + instanceName;
     if (fullscreen) {
         window = glfwCreateWindow(Event::winWidth, Event::winHeight, windowTitle.c_str(), primaryMonitor, NULL);
     } else {
