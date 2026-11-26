@@ -1,7 +1,25 @@
 # ShaderEngine
 A simple program that compiles chosen shaders with specific configurations. This idea largely corresponds to the web platform shadertoy.com, but offline and with my own features (such as free camera support).
-## Application structure
+## Application description
 Application consists of a single .exe file and a resources folder which must be located in the same directory. In resources folder there are three subfolders: **openGLMaps** contains remaps for OpenGL constants; **commonShaders** contains basic shaders for displaying specified buffer on screen; **instances** contains independent user shader packs; only one instance can be running at a time.
+### Running instances
+To run the shader instance you should run ShaderEngine.exe with instance name gave as argument (instance name is name of specific folder in instances directory), or if you do not specify argument the application will ask you in runtime. To shortcut argument passing you can write a simple batch file, that runs application with argument from current instance folder. When instance is running there some common controls:
+- **Esc** - close application;
+- **R** - restart *one shot shaders* (?);
+- **Ctrl+R (?)** - restart *one shot shaders* and reload texture files (?);
+- **Alt+Ctrl+R (?)** - restart *one shot shaders*, reload texture files and reload all shaders (?);
+- **Left Mouse Button** - switch between cursor pointing and free camera mode;
+- **W/S** - move free camera forward/backward;
+- **A/D** - move free camera left/right;
+- **Shift/Ctrl (?)** - move free camera up/down;
+- **Scroll up/down** - camera moving speed up / slow down;
+- **Mouse moving** - in free camera mode overview (yaw and pitch);
+- **Q/E** - camera tilt;
+- **PageUp/PageDown** - decrease/increase camera angle of view;
+- **Up/Down** - plane move up/down;
+- **Left/Right** - plane move left/right;
+- **comma/period ("<"/">" symbols)** - slow down / speed up time;
+
 ### Configuration guide
 Every instance must contain **instanceConfig.json** and **pipelineConfig.json**. Also it should contain shader files (now only vertex and fragment shaders supported). Optionally you can add other files like textures in standard image formats (the application loader tested on .png and .jpg formats, but other formats which stb_image.h supports application should support too).\
 \
@@ -115,4 +133,20 @@ Application running sequence:
 3. The texture files loads (if any *texture buffer* **"texturePath"** is specified).
 4. The *one shot shaders* runs in sequence as ordered in **"oneShotShaders"** array.
 5. The *cycle shaders* runs in sequence as ordered in **"cycleShaders"** array.
-6. Repeating line 5 every frame.
+6. Repeating step 5 every frame.
+
+### Available uniform variables
+- **"@width"** - current render buffer width in pixels (window or screenshot resolution);
+- **"@height"** - current render buffer height in pixels (window or screenshot resolution);
+- **"@time"** - current time from application startup in seconds (comma (<) - slow down, period (>) speed up);
+- **"@planeOffset#2"** - 2D vector, that offsets by arrow keys;
+- **"@scale"** - additional parameter, that changes logarithmically from 0 to +infinity by **/** and **\*** on numpad (default value - 1);
+- **"@shift"** - additional parameter, that changes arithmetically from -infinity to +infinity by **-** and **+** on numpad (default value - 0);
+- **"@scroll"** - mouse wheel scroll position;
+- **"@cursorPosition#2"** - mouse cursor position (?);
+- **"@cameraSpeed"** - current camera speed (Scroll up/down - logarithmic);
+- **"@cameraFov"** - camera angle of view (PageUp/PageDown);
+- **"@cameraPosition#3"** - 3D camera position (W/S/A/D/Shift/Ctrl);
+- **"@cameraForward#3"** - camera view direction vector;
+- **"@cameraRight#3"** - camera orthogonal vector to right side;
+- **"@cameraUp#3"** - camera orthogonal vector to top side;
