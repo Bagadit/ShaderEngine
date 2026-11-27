@@ -25,8 +25,12 @@ The application consists of a single .exe file and a **resources** folder, which
 To run an *instance*, you should run ShaderEngine.exe with the *instance* name given as an argument. The name of an *instance* is the name of its folder in the instances directory. If you do not specify an argument, the application will ask you for it at runtime.
 
 To simplify passing the argument, you can write a simple batch file that runs the application with the argument from the current instance folder:
-```bash
-put code here!!!
+```batch
+cd /d %~dp0
+cd ../../../
+ShaderEngine.exe example
+pause
+:: use the last line if you need to hold console opened after application close for debug
 ```
 This script will try to run "example" *instance* if located in **applicationFolder/resources/instances/anyInstanceName/**.
 
@@ -94,19 +98,34 @@ The pipeline config file "**pipelineConfig.json**" describes how the application
 {
     "texBuffers":
     [
-        "list of texture buffers"
+        {
+            "texture buffer 0 definition"
+        },
+        {
+            "texture buffer 1 definition"
+        }
     ],
 
     "finalTexBuffer": "texture buffer to render on screen",
 
     "oneShotShaders":
     [
-        "list of shaders that execute once when the application runs"
+        {
+            "one-shot shader 0 definition"
+        },
+        {
+            "one-shot shader 1 definition"
+        }
     ],
 
     "cycleShaders":
     [
-        "list of shaders that execute every frame"
+        {
+            "cycle shader 0 definition"
+        },
+        {
+            "cycle shader 1 definition"
+        }
     ]
 }
 ```
