@@ -1,4 +1,4 @@
-#build/
+build/
 cmake-build-*/
 
 *.o
@@ -14,11 +14,5 @@ CMakeFiles/
 cmake_install.cmake
 Makefile
 compile_commands.json
-
-build/*
-!build/Release/
-build/Release/*
-!build/Release/*.exe
-!build/Release/resources/
 
 screenshots/
