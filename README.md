@@ -12,6 +12,17 @@ However, the structure of the *shader pipeline* allows you to reuse image data t
 
 At the moment, the project is not complete, and many more improvements and new features are planned.
 
+### How to build and run application
+
+To build project from sources on windows you should have installed cmake version 3.20 or above, MinGW gcc (g++ compiler) and make. Use this command:
+```bash
+cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+to build in release mode. If you want to build project in debug mode just replace `Release` with `Debug` (in debug mode it will run only **DEBUG** instance). This project do not tested on Linux, but it don't use (it seems) windows specific libraries or modules. Also you device should support OpenGL 4.6 to run compiled application. The repository have some demo instances, note that the **demo_basement** instance is very GPU-intensive (20 - 30 FPS on my RTX 3060), and if your platform is not very powerful maybe you should set lower render resolution to run this instance.
+ 
+If you just want to run application without building or if you want to see more example instances, check the releases of this repository. In 
+
 ## Application description
 
 The application consists of a single .exe file and a **resources** folder, which must be located in the same directory. The resources folder contains three subfolders:
