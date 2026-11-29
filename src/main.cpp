@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
 
     string instanceName{};
 #ifdef DEBUG
-    instanceName = "test";
+    instanceName = "DEBUG";
 
     ShadersPipeline::logger.setMesTypeEnaible(Logger::DEBUG0, true);
 #else

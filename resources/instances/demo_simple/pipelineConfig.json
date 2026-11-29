@@ -1,0 +1,27 @@
+{
+    "texBuffers":
+    [
+        {
+            "name": "out",
+
+            "screenScale": 1.0,
+
+            "internalFormat": "RGB"
+        }
+    ],
+    "finalTexBuffer": "out",
+
+    "oneShotShaders":
+    [
+    ],
+    "cycleShaders":
+    [
+        {
+            "vertPath": "shaders\\scaledInterp.vert",
+            "fragPath": "shaders\\main.frag",
+            "texBuffersIn": [],
+            "texBufferOut": "out",
+            "uniformParameters": ["@width", "@height", "@time"]
+        }
+    ]
+}
