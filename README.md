@@ -231,9 +231,9 @@ Application running sequence:
 - `"@cameraRight#3"` - camera orthogonal vector that points to the right side of the view direction;
 - `"@cameraUp#3"` - camera orthogonal vector that points to the top side of the view direction;
 
-The "`@`" letter is source specifier (now only engine variables available), and "`#<number>`" is dimensions specifier. To use uniform variable in shader you should enable it in **pipelineConfig.json** and define it in shader with same name (without "`@`" and "`#<number>`" specifiers) as uniform with corresponding float data type. For example to access `"@time"` and `"@cameraPosition#3"` in shader you should write:
+The "`@`" letter is source specifier (now only engine variables available), and "`#<number>`" is dimensions specifier. To use uniform variable in shader you should enable it in **pipelineConfig.json** and define it in shader with the same name (without "`@`" and "`#<number>`" specifiers) as uniform with corresponding float data type. For example to access `"@time"` and `"@cameraPosition#3"` in shader you should write:
 ```glsl
 layout(location = <any vacant number 0>) uniform float time;
 layout(location = <any vacant number 1>) uniform vec3 cameraPosition;
 ```
-Explicit location defining for uniforms is not necessary for OpenGL4.6 (as I tested on my system), but glsLangValidator which i used for syntax highlighting reports implicit location defining as error.
+Explicit location definition for uniforms was not necessary in OpenGL4.6 (as I tested on my system), but glsLangValidator which i used for syntax highlighting reports implicit uniform location definition as error.
