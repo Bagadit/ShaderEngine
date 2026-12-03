@@ -67,7 +67,7 @@ When an *instance* is running, the following controls are available:
 - **Comma/Period ("<"/">" symbols)** - slow down/speed up time (x2 per press); *
 - **numpad / and numpad \*** - decrease/increase the scale parameter; *
 - **numpad - and numpad +** - decrease/increase the shift parameter; *
-- **F1** - make a screenshot (this will rerun the entire pipeline at the screenshot's resolution).
+- **F1** - make a screenshot (this will rerun the entire pipeline in the screenshot resolution).
 
 \* Most controls do not affect the application by default, but change shader uniform parameters (see the **Available uniform variables** section).
 
@@ -230,3 +230,10 @@ Application running sequence:
 - `"@cameraForward#3"` - camera view direction vector;
 - `"@cameraRight#3"` - camera orthogonal vector that points to the right side of the view direction;
 - `"@cameraUp#3"` - camera orthogonal vector that points to the top side of the view direction;
+
+The "`@`" letter is source specifier (now only engine variables available), and "`#<number>`" is dimensions specifier. To use uniform variable in shader you should enable it in **pipelineConfig.json** and define it in shader with same name (without "`@`" and "`#<number>`" specifiers) as uniform with corresponding float data type. For example to access `"@time"` and `"@cameraPosition#3"` in shader you should write:
+```glsl
+layout(location = <any vacant number 0>) uniform float time;
+layout(location = <any vacant number 1>) uniform vec3 cameraPosition;
+```
+Explicit location defining for uniforms is not necessary for OpenGL4.6 (as I tested on my system), but glsLangValidator which i used for syntax highlighting reports implicit location defining as error.
