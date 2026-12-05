@@ -13,13 +13,17 @@
 #include "graphics\meshController.hpp"
 #include "graphics\textureController.hpp"
 #include "graphics\freeCamera.hpp"
-#include "engine\pipeline\ShadersPipelineController.hpp"
+#include "engine\pipeline\shadersPipelineController.hpp"
+#include "engine\config\configLoader.hpp"
+#include "utils\versioner.hpp"
 
 using std::cout, std::cin;
 using std::string, std::to_string;
 using nlohmann::json;
 
 int main(int argc, char* argv[]) {
+    Version projectVersion(0, 1, 1);
+
     std::system("cls");
 
     Logger logger("Global");
@@ -38,47 +42,20 @@ int main(int argc, char* argv[]) {
         cin >> instanceName;
     }
 #endif
-    logger.logMessage(Logger::INFO, "Running instance \"" + instanceName + "\"");
+    logger.logMessage(Logger::INFOI, "Running instance \"" + instanceName + "\"");
 
     string instancePath{ "resources\\instances\\" + instanceName + "\\" };
     string instanceConfigPath{ instancePath + "instanceConfig.json" };
 
-    logger.logMessage(Logger::INFO, "Opening instance config file");
-    std::ifstream instanceConfigFile(instanceConfigPath, std::ios::in);
-    json instanceConfig;
-    if (instanceConfigFile.is_open()) {
-        try {
-            instanceConfig = json::parse(instanceConfigFile);
-        } catch(nlohmann::json_abi_v3_12_0::detail::parse_error) {
-            logger.logMessage(Logger::ERROR, "Instance config parse error");
-            return -1;
-        }
-        instanceConfigFile.close();
-    } else {
-        logger.logMessage(Logger::ERROR, "File " + instanceConfigPath + " not opened");
+    Config instanceConfig;
+    if (!instanceConfig.load(instanceConfigPath)) {
         return -1;
     }
-    logger.logMessage(Logger::INFO, "Instance config file successfuly loaded");
 
-    auto tryToGetConfig{ [&logger, &instanceConfig]<typename T>(const string& valueName, T defaultValue) {
-        if (!instanceConfig[valueName].is_null()) {
-            try {
-                T temp = instanceConfig[valueName];
-                return temp;
-            } catch(nlohmann::json_abi_v3_12_0::detail::type_error) {
-                logger.logMessage(Logger::WARNING, "Term \"" + valueName + "\" in instance config has wrong type, set by default");
-                return defaultValue;
-            }
-        } else {
-            logger.logMessage(Logger::WARNING, "Term \"" + valueName + "\" in instance config not found, set by default");
-            return defaultValue;
-        }
-    } };
-
-    bool fullscreen{ tryToGetConfig.template operator()<bool>("fullscreen", false) };
+    bool fullscreen{ instanceConfig.getOrDefault<bool>("fullscreen", false, false) };
     bool borderless{ false };
     if (!fullscreen) {
-        borderless = tryToGetConfig.template operator()<bool>("borderless", false);
+        borderless = instanceConfig.getOrDefault<bool>("borderless", false);
     }
 
     glfwInit();
@@ -96,9 +73,9 @@ int main(int argc, char* argv[]) {
     if (fullscreen || borderless) {
         Event::init(videoMode->width, videoMode->height);
     } else {
-        Event::init(tryToGetConfig.template operator()<int>("width", 1000), tryToGetConfig.template operator()<int>("height", 1000));
+        Event::init(instanceConfig.getOrDefault<int>("width", 512), instanceConfig.getOrDefault<int>("height", 512));
     }
-    string windowTitle = "Shader Engine 0.1.0 - " + instanceName;
+    string windowTitle = "Shader Engine " + projectVersion.getRaw('.') + " - " + instanceName;
     if (fullscreen) {
         window = glfwCreateWindow(Event::winWidth, Event::winHeight, windowTitle.c_str(), primaryMonitor, NULL);
     } else {
@@ -113,6 +90,8 @@ int main(int argc, char* argv[]) {
     }
 
     glfwMakeContextCurrent(window);
+
+    glfwSwapInterval(instanceConfig.getOrDefault<int>("glfwSwapInterval", 1, false));
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         logger.logMessage(Logger::ERROR, "Failed to intialize GLAD");
@@ -157,17 +136,21 @@ int main(int argc, char* argv[]) {
     float timeMod{};
     float timeSpeed{ 1.f };
 
-    double frameRate{ tryToGetConfig.template operator()<double>("frameRate", 60.) };
+    double frameRate{ instanceConfig.getOrDefault<double>("frameRate", 60.) };
+    double frameRateCurrent{ frameRate };
     double frameTime{};
     double frameDelta{};
     double frameDeltaMin{};
 
-    bool logFPS{ tryToGetConfig.template operator()<bool>("logFPS", false) };
+    bool logFPS{ instanceConfig.getOrDefault<bool>("logFPS", false) };
     double infoTime{};
-    double infoRate{ tryToGetConfig.template operator()<double>("infoRate", 1.) };
+    double infoRate{ instanceConfig.getOrDefault<double>("infoRate", 1.) };
 
-    int screenshotWidth{ tryToGetConfig.template operator()<int>("screenshotWidth", Event::winWidth) };
-    int screenshotHeight{ tryToGetConfig.template operator()<int>("screenshotHeight", Event::winHeight) };
+    int screenshotWidth{ instanceConfig.getOrDefault<int>("screenshotWidth", Event::winWidth) };
+    int screenshotHeight{ instanceConfig.getOrDefault<int>("screenshotHeight", Event::winHeight) };
+    float screenshotSuperRes{ static_cast<float>(instanceConfig.getOrDefault<double>("screenshotSuperRes", 1.f, false)) };
+
+    bool dynamicFrameRate{ instanceConfig.getOrDefault<bool>("dynamicFrameRate", false, false) };
 
     UniformFloatMap uniformParameters = {
         { "@width", [](int dim){ return static_cast<float>(Event::winWidth); } },
@@ -214,13 +197,19 @@ int main(int argc, char* argv[]) {
     };
 
     ShadersPipeline pipeline(instancePath, "pipelineConfig.json");
+
+    if ((fullscreen || borderless) && instanceConfig.version >= Version(0, 1, 1)) {
+        pipeline.renderResolutionWidth = instanceConfig.getOrDefault<int>("width", Event::winWidth, false);
+        pipeline.renderResolutionHeight = instanceConfig.getOrDefault<int>("height", Event::winHeight, false);
+    }
+
     pipeline.oneShotStep(uniformParameters);
 
-    logger.logMessage(Logger::INFO, "Running main cycle");
+    logger.logMessage(Logger::INFOI, "Running main cycle");
     while(!glfwWindowShouldClose(window)) {
         time = glfwGetTime();
 
-        if (time - frameTime >= 1. / frameRate) {
+        if (time - frameTime >= 1. / frameRateCurrent) {
             frameDelta = time - frameTime;
             frameTime = time;
 
@@ -235,19 +224,17 @@ int main(int argc, char* argv[]) {
             }
 
             if (Event::keyPressed[GLFW_KEY_R]) {
-                if (Event::keyHold[GLFW_KEY_LEFT_SHIFT]) {
-                    if (Event::keyHold[GLFW_KEY_LEFT_ALT]) {
-                        pipeline.destroyAll();
-                        pipeline.loadConfig(instancePath + "pipelineConfig.json");
-                    } else {
-                        pipeline.loadTextureFiles();
-                    }
+                if (Event::keyHold[GLFW_KEY_LEFT_ALT]) {
+                    pipeline.destroyAll();
+                    pipeline.loadConfig(instancePath + "pipelineConfig.json");
+                } else if (Event::keyHold[GLFW_KEY_LEFT_SHIFT]) {
+                    pipeline.loadTextureFiles();
                 }
                 pipeline.oneShotStep(uniformParameters);
             }
 
             if (Event::keyPressed[GLFW_KEY_H]) {
-                cout << "\033[36m" << "Engine uniform parameters:\n";
+                cout << "\033[32m" << "Engine uniform parameters:\n";
                 for (auto it{ uniformParameters.begin() }; it != uniformParameters.end(); it++) {
                     cout << it->first << '\n';
                 }
@@ -317,23 +304,32 @@ int main(int argc, char* argv[]) {
             cursorPosition.y = 1.f - (float)Event::mousePosY / (float)Event::winHeight;
 
             if (Event::keyPressed[GLFW_KEY_F1]) {
-                makeScreenshot(pipeline, uniformParameters, finalShader, screenshotWidth, screenshotHeight, instancePath);
+                makeScreenshot(pipeline, uniformParameters, finalShader, screenshotWidth, screenshotHeight, screenshotSuperRes, instancePath);
             } else {
                 pipeline.cycleStep(uniformParameters);
                 pipeline.finalDraw(finalShader);
             }
 
             glfwSwapBuffers(window);
-            frameDeltaMin = glfwGetTime() - frameTime;
+
+            frameDeltaMin = glfwGetTime() - time;
+            if (dynamicFrameRate) {
+                frameRateCurrent = 1. / frameDelta;
+                if (frameDeltaMin < frameDelta * 0.5 && frameRateCurrent < frameRate) {
+                    frameRateCurrent += 0.1;
+                }
+                if (frameRateCurrent < 20.) {
+                    frameRateCurrent = frameRate;
+                }
+            }
         }
 
         if (time - infoTime >= 1. / infoRate) {
             infoTime = time;
 
             if (logFPS) {
-                logger.logMessage(Logger::INFO, "FPS (current / lock / max):  " + to_string((int)(1. / frameDelta)) +
-                    " / " + to_string((int)(frameRate)) +
-                    " / " + to_string((int)(1. / frameDeltaMin)));
+                logger.logMessage(Logger::INFO, "FPS (current / dynamic / max / unlock):  " + to_string((int)(1. / frameDelta)) +
+                    " / " + to_string((int)(frameRateCurrent)) + " / " + to_string((int)(frameRate)) + " / " + to_string((int)(1. / frameDeltaMin)));
             }
         }
     }

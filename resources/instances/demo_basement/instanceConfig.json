@@ -1,11 +1,14 @@
 {
-    "fullscreen": false,
+    "configVersion": "0.1.1",
     "borderless": true,
-    "width": 1024,
-    "height": 1024,
-    "screenshotWidth": 7680,
-    "screenshotHeight": 4320,
-    "frameRate": 165.0,
+    "width": 1920,
+    "height": 1080,
+    "screenshotWidth": 2560,
+    "screenshotHeight": 1440,
+    "screenshotSuperRes": 2.0,
+    "frameRate": 60.0,
     "infoRate": 0.5,
-    "logFPS": true
+    "logFPS": true,
+    "glfwSwapInterval": 1,
+    "dynamicFrameRate": true
 }

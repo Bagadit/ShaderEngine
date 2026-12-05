@@ -1,18 +1,18 @@
-#version 400 core
+#version 460 core
 
 uniform sampler2D tex;
 
-uniform float cameraFov;
+layout(location = 4) uniform float cameraFov;
 
-uniform vec3 cameraPosition;
+layout(location = 5) uniform vec3 cameraPosition;
 
-uniform vec3 cameraRight;
-uniform vec3 cameraUp;
-uniform vec3 cameraForward;
+layout(location = 6) uniform vec3 cameraRight;
+layout(location = 7) uniform vec3 cameraUp;
+layout(location = 8) uniform vec3 cameraForward;
 
-uniform vec2 cursorPosition;
+layout(location = 9) uniform vec2 cursorPosition;
 
-uniform vec2 planeOffset;
+layout(location = 10) uniform vec2 planeOffset;
 
 in vec2 position;
 
@@ -24,11 +24,6 @@ float objectRadius = 0.5;
 
 vec3 lightDir = normalize(vec3(1.0, 0.0, 0.0));
 vec3 lightColor = vec3(1.0, 0.98, 0.9);
-
-/*float setSurface(vec3 coord, vec3 surf)
-{
-	return coord.x * surf.x + 
-}*/
 
 vec3 surf1 = normalize(vec3(0.0, -1.0, 0.0));
 vec3 surf2 = normalize(vec3(1.0, 0.577, 0.0));
@@ -42,16 +37,10 @@ vec3 rayMarch()
 	vec3 rayPos = cameraPosition;
 
 	float state = -1.0;
-	for (float i = 0.0; i < 1.0; i += 0.0001)
-	{
-		//float surfDist = length(rayPos - objectPos) - objectRadius; //ball
-		//float surfDist = max(max(abs(rayPos.x - objectPos.x), abs(rayPos.y - objectPos.y)), abs(rayPos.z - objectPos.z)) - objectRadius; //cube
+	for (float i = 0.0; i < 1.0; i += 0.0001) {
 
 		float surfDist = max(max(dot(rayPos, surf1) - dot(objectPos, surf1), dot(rayPos, surf2) - dot(objectPos, surf2)),
 			max(dot(rayPos, surf3) - dot(objectPos, surf3), dot(rayPos, surf4) - dot(objectPos, surf4))) - objectRadius; //tetrahedron
-
-		//float surfDist = (length(fract(rayPos) - objectPos) - objectRadius + pow(abs(floor(rayPos.x)), 2) * 0.01 + pow(abs(floor(rayPos.y)), 2) * 0.01 + pow(abs(floor(rayPos.z)), 2) * 0.01); //ball of balls
-		//float surfDist = -(length(fract(rayPos) - objectPos) - objectRadius - pow(abs(floor(rayPos.x)), 2) * 0.001 - pow(abs(floor(rayPos.y)), 2) * 0.001 - pow(abs(floor(rayPos.z)), 2) * 0.001); //spunch
 
 		if (surfDist < 0.0001)
 		{
@@ -71,21 +60,6 @@ vec3 rayMarch()
 	else
 	{
 		return mix(texture(tex, rayPos.xz + planeOffset).rgb, lightColor, state); //self shading
-
-		/*vec3 N;
-		if (abs(rayPos.x - objectPos.x) > abs(rayPos.y - objectPos.y) && abs(rayPos.x - objectPos.x) > abs(rayPos.z - objectPos.z))
-			N = normalize(vec3(rayPos.x - objectPos.x, 0.0, 0.0));
-		else if (abs(rayPos.y - objectPos.y) > abs(rayPos.x - objectPos.x) && abs(rayPos.y - objectPos.y) > abs(rayPos.z - objectPos.z))
-			N = normalize(vec3(0.0, rayPos.y - objectPos.y, 0.0));
-		else
-			N = normalize(vec3(0.0, 0.0, rayPos.z - objectPos.z));
-		return objectColor * (max(dot(N, lightDir), 0.0) + max(mix(objectColor, lightColor, state), 0.0));*/ //cube
-
-		//return objectColor * (max(dot(rayPos - objectPos, lightDir), 0.0) + max(mix(objectColor, lightColor, state), 0.0)); //ball
-
-		//return objectColor * (max(dot(normalize(fract(rayPos) - objectPos), lightDir), 0.0) + max(mix(objectColor, lightColor, state), 0.0)); //ball of balls
-
-		//return objectColor * (max(dot(normalize(fract(rayPos) - objectPos), -lightDir), 0.0) + max(mix(objectColor, lightColor, state), 0.0)); //spunch
 	}
 }
 

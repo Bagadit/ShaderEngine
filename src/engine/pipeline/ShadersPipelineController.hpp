@@ -23,8 +23,8 @@ class ShadersPipeline {
 private:
     struct PipelineShaderNode {
         Shader shader;
-        size_t texBufferOutID{ size_t(-1) };
-        array<size_t, 8> texBurfferInIDs{ size_t(-1), size_t(-1), size_t(-1), size_t(-1), size_t(-1), size_t(-1), size_t(-1), size_t(-1) };
+        size_t texBufferOutID{ static_cast<size_t>(-1) };
+        array<size_t, 16> texBurfferInIDs;
         array<string, 16> uniformParameters;
     };
 
@@ -68,6 +68,8 @@ private:
 
 public:
     inline static Logger logger{"Pipeline"};
+
+    int renderResolutionWidth{}, renderResolutionHeight{};
 
     ShadersPipeline(const string& instancePath, const string& pipelineConfigName);
 

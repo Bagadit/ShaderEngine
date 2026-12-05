@@ -5,11 +5,11 @@
 #include <iostream>
 
 class Logger {
-public: enum MessageType{ INFO, WARNING, ERROR, DEBUG0, DEBUG1, DEBUG2 };
+public: enum MessageType{ INFOI, INFO, WARNING, ERROR, DEBUG0, DEBUG1, DEBUG2 };
 
 private:
-    inline static const std::string messageTypeNames[6]{ "INFO", "WARNING", "ERROR", "DEBUG", "DEBUG", "DEBUG" };
-    inline static const std::string messageTypeColors[6]{ "\033[0m", "\033[33m", "\033[31m", "\033[36m", "\033[36m", "\033[36m" };
+    inline static const std::string messageTypeNames[7]{"INFO", "INFO", "WARNING", "ERROR", "DEBUG", "DEBUG", "DEBUG" };
+    inline static const std::string messageTypeColors[7]{ "\033[36m", "\033[0m", "\033[33m", "\033[31m", "\033[34m", "\033[34m", "\033[34m" };
 
     inline static std::ostream* globalOutput{ &std::cout };
 
@@ -17,7 +17,7 @@ private:
 
     const std::string name;
     bool outpuDisabled{};
-    bool mesTypeEnaible[6]{ true, true, true, false, false, false };
+    bool mesTypeEnaible[7]{ true, true, true, true, false, false, false };
 
 public:
     static void setGlobalOutput(std::ostream& output);

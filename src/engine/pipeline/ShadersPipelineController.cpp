@@ -1,4 +1,4 @@
-#include "ShadersPipelineController.hpp"
+#include "shadersPipelineController.hpp"
 
 #include <fstream>
 
@@ -89,7 +89,7 @@ void ShadersPipeline::loadMap(const string& mapPath, unordered_map<string, GLint
 }
 
 void ShadersPipeline::loadMaps() {
-    logger.logMessage(Logger::INFO, "Making constants maps");
+    logger.logMessage(Logger::INFOI, "Making constants maps");
 
     loadMap("resources\\openGLMaps\\texWrap.txt", texWrapsMap);
     loadMap("resources\\openGLMaps\\texFilter.txt", texFiltersMap);
@@ -172,6 +172,9 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
             auto& nodeConfig = config[shaderNodesNaming][id];
 
             shaderNodes.emplace_back();
+            for (auto& id : shaderNodes.back().texBurfferInIDs) {
+                id = static_cast<size_t>(-1);
+            }
 
             string vertPath{}, fragPath{};
 
@@ -269,10 +272,10 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
 }
 
 void ShadersPipeline::loadShaderFiles() {
-    logger.logMessage(Logger::INFO, "Loading oneShot shader files");
+    logger.logMessage(Logger::INFOI, "Loading oneShot shader files");
     loadShaderFiles(oneShotNodes, "oneShotShaders");
 
-    logger.logMessage(Logger::INFO, "Loading cycle shader files");
+    logger.logMessage(Logger::INFOI, "Loading cycle shader files");
     loadShaderFiles(cycleNodes, "cycleShaders");
 }
 
@@ -289,15 +292,15 @@ void ShadersPipeline::setNodesTextures(vector<PipelineShaderNode>& shaderNodes) 
 }
 
 void ShadersPipeline::setNodesTextures() {
-    logger.logMessage(Logger::INFO, "Setting oneShot shader nodes");
+    logger.logMessage(Logger::INFOI, "Setting oneShot shader nodes");
     setNodesTextures(oneShotNodes);
 
-    logger.logMessage(Logger::INFO, "Setting cycle shader nodes");
+    logger.logMessage(Logger::INFOI, "Setting cycle shader nodes");
     setNodesTextures(cycleNodes);
 }
 
 void ShadersPipeline::loadTextureFiles() {
-    logger.logMessage(Logger::INFO, "Loading texture files");
+    logger.logMessage(Logger::INFOI, "Loading texture files");
 
     if (config["texBuffers"].is_array()) {
         for (size_t id{}; id < texBuffers.size(); id++) {
@@ -368,7 +371,7 @@ void ShadersPipeline::setNodesParameters(vector<PipelineShaderNode>& shaderNodes
                 } else {
                     logger.logMessage(Logger::ERROR, "Parameter " + parameter + " not found");
 
-                    std::cout << "There all permissible parameters:\n";
+                    std::cout << "There are all available parameters:\n";
                     for (auto it{ parameters.begin() }; it != parameters.end(); it++) {
                         std::cout << it->first << '\n';
                     }
@@ -389,9 +392,14 @@ void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
         if (bufferOutID < texBuffers.size()) {
             float wScale = texBuffers[bufferOutID].windowScale;
             bool isImage = config["texBuffers"][bufferOutID]["texturePath"].is_string();
-            if (wScale > 0.f) {
-                texBuffers[bufferOutID].texture.width = (GLsizei)(wScale * (float)Event::winWidth);
-                texBuffers[bufferOutID].texture.height = (GLsizei)(wScale * (float)Event::winHeight);
+            if (wScale > 0.f && !isImage) {
+                if (renderResolutionWidth > 0 && renderResolutionHeight > 0) {
+                    texBuffers[bufferOutID].texture.width = (GLsizei)(wScale * (float)renderResolutionWidth);
+                    texBuffers[bufferOutID].texture.height = (GLsizei)(wScale * (float)renderResolutionHeight);
+                } else {
+                    texBuffers[bufferOutID].texture.width = (GLsizei)(wScale * (float)Event::winWidth);
+                    texBuffers[bufferOutID].texture.height = (GLsizei)(wScale * (float)Event::winHeight);
+                }
                 texBuffers[bufferOutID].texture.load();
             }
 
@@ -428,7 +436,7 @@ void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
 }
 
 void ShadersPipeline::oneShotStep(const UniformFloatMap& parameters){
-    logger.logMessage(Logger::INFO, "Running oneShot shader nodes");
+    logger.logMessage(Logger::INFOI, "Running oneShot shader nodes");
     setNodesParameters(oneShotNodes, parameters);
     runNodes(oneShotNodes);
 }

@@ -7,8 +7,12 @@
 #define __STDC_LIB_EXT1__
 #include "stb_image_write.h"
 
-void makeScreenshot(ShadersPipeline& pipeline, const UniformFloatMap& parameters, const Shader& shader, int scrnWidth, int scrnHeight, const string& instancePath) {
+void makeScreenshot(ShadersPipeline& pipeline, const UniformFloatMap& parameters, const Shader& shader, int scrnWidth, int scrnHeight, float superRes, const string& instancePath) {
     Logger logger{ "Screenshoter" };
+
+#ifdef DEBUG
+    logger.setMesTypeEnaible(Logger::DEBUG0, true);
+#endif
 
     auto now = std::chrono::system_clock::now();
     std::time_t now_time_t = std::chrono::system_clock::to_time_t(now);
@@ -40,10 +44,17 @@ void makeScreenshot(ShadersPipeline& pipeline, const UniformFloatMap& parameters
     int winWidthSave = Event::winWidth;
     int winHeightSave = Event::winHeight;
 
+    int renderWidthSave = pipeline.renderResolutionWidth;
+    int renderHeightSave = pipeline.renderResolutionHeight;
+
     Event::winWidth = scrnWidth;
     Event::winHeight = scrnHeight;
 
-    logger.logMessage(Logger::INFO, "Rendering screenshot " + std::to_string(scrnWidth) + "x" + std::to_string(scrnHeight));
+    pipeline.renderResolutionWidth = (int)((float)scrnWidth * superRes);
+    pipeline.renderResolutionHeight = (int)((float)scrnHeight * superRes);
+
+    logger.logMessage(Logger::INFOI, "Rendering screenshot " + std::to_string(scrnWidth) + "x" + std::to_string(scrnHeight) +
+        ", super resolution - x" + std::to_string(superRes));
 
     pipeline.cycleStep(parameters);
     pipeline.finalDraw(shader);
@@ -54,19 +65,19 @@ void makeScreenshot(ShadersPipeline& pipeline, const UniformFloatMap& parameters
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, scrnWidth, scrnHeight, GL_RGB, GL_UNSIGNED_BYTE, pixels);
 
-    logger.logMessage(Logger::INFO, "Saving screenshot to " + screenshotPath);
+    logger.logMessage(Logger::INFOI, "Saving screenshot to " + screenshotPath);
 
     stbi_flip_vertically_on_write(true);
 
     if (stbi_write_png(screenshotPath.c_str(), scrnWidth, scrnHeight, 3, pixels, 3 * scrnWidth)) {
-        logger.logMessage(Logger::INFO, "Success");
+        logger.logMessage(Logger::INFOI, "Success");
     } else {
         logger.logMessage(Logger::DEBUG0, "Directory not found, trying to make dir");
         string cmd = "mkdir " + instancePath + screenshotsDir;
         std::system(cmd.c_str());
         
         if (stbi_write_png(screenshotPath.c_str(), scrnWidth, scrnHeight, 3, pixels, 3 * scrnWidth)) {
-            logger.logMessage(Logger::INFO, "Success");
+            logger.logMessage(Logger::INFOI, "Success");
         } else {
             logger.logMessage(Logger::ERROR, "Unable to open file " + screenshotPath);
         }
@@ -77,6 +88,9 @@ void makeScreenshot(ShadersPipeline& pipeline, const UniformFloatMap& parameters
 
     Event::winWidth = winWidthSave;
     Event::winHeight = winHeightSave;
+
+    pipeline.renderResolutionWidth = renderWidthSave;
+    pipeline.renderResolutionHeight = renderHeightSave;
 
     glBindFramebuffer(GL_FRAMEBUFFER, lastUsedFBO);
 }

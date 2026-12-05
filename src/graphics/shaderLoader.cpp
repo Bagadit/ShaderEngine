@@ -1,9 +1,11 @@
-#include "shaderLoader.hpp"
-
 #include <iostream>
 #include <string>
 #include <fstream>
 #include <sstream>
+
+#include "glsl_include.hpp"
+
+#include "shaderLoader.hpp"
 
 using std::string, std::stringstream;
 using std::ifstream;
@@ -40,19 +42,10 @@ void Shader::attachCompile(const char* shaderFilePath, GLenum shaderType) {
     }
 
     string shaderCode;
-    ifstream shaderFile;
+    glsl_include::ShaderLoader sl = glsl_include::ShaderLoader("//@include");
+    shaderCode = sl.load_shader(shaderFilePath);
 
-    shaderFile.exceptions(ifstream::failbit | ifstream::badbit);
-
-    try {
-        shaderFile.open(shaderFilePath);
-
-        stringstream shaderStream;
-        shaderStream << shaderFile.rdbuf();
-        shaderFile.close();
-
-        shaderCode = shaderStream.str();
-    } catch (ifstream::failure e) {
+    if (shaderCode.empty()) {
         logger.logMessage(Logger::ERROR, "File " + string(shaderFilePath) + " not successfully readed", programID);
         return;
     }

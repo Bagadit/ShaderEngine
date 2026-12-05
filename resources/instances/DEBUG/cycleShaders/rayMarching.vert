@@ -1,9 +1,9 @@
 #version 460 core
 
-layout (location = 0) in vec2 aPos;
+layout(location = 0) in vec2 aPos;
 
-uniform float width;
-uniform float height;
+layout(location = 2) uniform float width;
+layout(location = 3) uniform float height;
 
 out vec2 position;
 

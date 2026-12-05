@@ -36,7 +36,7 @@ target_include_directories(json INTERFACE external/json/nlohmann)
 set(SOURCES
     src/main.cpp
 
-    src/engine/pipeline/ShadersPipelineController.cpp
+    src/engine/pipeline/shadersPipelineController.cpp
 
     src/graphics/shaderLoader.cpp
     src/graphics/meshController.cpp
@@ -48,12 +48,15 @@ set(SOURCES
 
     src/utils/logger.cpp
     src/utils/screenshoter.cpp
+    src/utils/versioner.cpp
 )
 
 set(HEADERS
-    src/engine/pipeline/ShadersPipelineController.hpp
+    src/engine/pipeline/shadersPipelineController.hpp
+    src/engine/config/configLoader.hpp
 
     src/graphics/shaderLoader.hpp
+    src/graphics/glsl_include.hpp
     src/graphics/meshController.hpp
     src/graphics/textureController.hpp
     src/graphics/freeCamera.hpp
@@ -63,6 +66,7 @@ set(HEADERS
     
     src/utils/logger.hpp
     src/utils/screenshoter.hpp
+    src/utils/versioner.hpp
 )
 add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
