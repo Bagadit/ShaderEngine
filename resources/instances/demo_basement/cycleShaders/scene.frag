@@ -19,8 +19,10 @@ in vec2 fragPos;
 
 out vec4 fragColor;
 
-float criticalMinDist = 0.0001f;
-float criticalMaxDist = 1000.0f;
+const float PI = acos(-1.f);
+
+const float criticalMinDist = 0.0001f;
+const float criticalMaxDist = 1000.0f;
 
 vec3 lightColor = vec3(1.0, 0.8, 0.6);
 
@@ -209,7 +211,7 @@ float sceneLightingShadows(vec3 p, vec3 n, vec3 tn, vec3 r, float s) {
 }
 
 vec3 rayMarch() {
-	vec3 rayDiraction = normalize(cameraForward / tan(cameraFov * 0.5f / 180.f * 3.1415f) + cameraRight * fragPos.x + cameraUp * fragPos.y);
+	vec3 rayDirection = normalize(cameraForward / tan(cameraFov * 0.5f / 180.f * PI) + cameraRight * fragPos.x + cameraUp * fragPos.y);
 
 	vec3 rayPos = cameraPosition;
 	vec3 rayPosLast = rayPos;
@@ -218,7 +220,7 @@ vec3 rayMarch() {
 	float scattering = 0.f;
 	vec3 scatterColor = lightColor * 0.1f;
 	for (float i = 0.f; i < 1.f; i += 0.001f) {
-		rayPos += surfDist * rayDiraction;
+		rayPos += surfDist * rayDirection;
 
 		vec3 samplePos = (rayPos + rayPosLast) * 0.5f;
 		scatterColor += sceneLightingFog(samplePos) * length(rayPos - rayPosLast) *
@@ -233,7 +235,6 @@ vec3 rayMarch() {
 
 		rayPosLast = rayPos;
 	}
-	//scattering = 1.f - exp(-length(rayPos - cameraPosition) * 0.1f);
 
 	float floorFactor = clamp(2.f - abs(fract(rayPos.y + 0.5f) - 0.5f) * 100.f, 0.f, 1.f);
 	float railingsFactor = clamp(1.f - (max(abs((fract(rayPos.x * 0.4f + 0.5f) - 0.5f) / 0.4),
@@ -297,7 +298,7 @@ vec3 rayMarch() {
 	vec3 normal = mix(wallsNormalPlaced, floorNormalPlaced, floorFactor);
 	normal = mix(normal, railingsNormalPlaced, railingsFactor);
 
-	vec3 reflected = reflect(rayDiraction, normal);
+	vec3 reflected = reflect(rayDirection, normal);
 	float lighting = sceneLightingShadows(rayPos, normal, trueNormal, reflected, texPlaced.a);
 	vec3 surfColor = texPlaced.rgb * (lighting + 0.2f) * lightColor;
 

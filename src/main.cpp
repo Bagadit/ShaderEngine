@@ -106,21 +106,6 @@ int main(int argc, char* argv[]) {
     finalShader.attachCompile("resources\\commonShaders\\finalShader.frag", GL_FRAGMENT_SHADER);
     finalShader.link();
 
-    const float canvasVertices[] = {
-        -1.f, -1.f,     0.f, 0.f,
-        -1.f,  1.f,     0.f, 1.f,
-         1.f, -1.f,     1.f, 0.f,
-         1.f,  1.f,     1.f, 1.f,
-    };
-    const unsigned canvasIndices[] = {
-        0, 3, 2,
-        0, 1, 3,
-    };
-
-    Mesh canvas(canvasVertices, 4, 4, canvasIndices, 6);
-    canvas.setAttribPointer(0, 2, 0);
-    canvas.setAttribPointer(1, 2, 2);
-
     glm::vec2 planeOffset{};
     float scaleParameter{ 1.f };
     float shiftParameter{};
@@ -137,10 +122,8 @@ int main(int argc, char* argv[]) {
     float timeSpeed{ 1.f };
 
     double frameRate{ instanceConfig.getOrDefault<double>("frameRate", 60.) };
-    double frameRateCurrent{ frameRate };
     double frameTime{};
     double frameDelta{};
-    double frameDeltaMin{};
 
     bool logFPS{ instanceConfig.getOrDefault<bool>("logFPS", false) };
     double infoTime{};
@@ -150,7 +133,8 @@ int main(int argc, char* argv[]) {
     int screenshotHeight{ instanceConfig.getOrDefault<int>("screenshotHeight", Event::winHeight) };
     float screenshotSuperRes{ static_cast<float>(instanceConfig.getOrDefault<double>("screenshotSuperRes", 1.f, false)) };
 
-    bool dynamicFrameRate{ instanceConfig.getOrDefault<bool>("dynamicFrameRate", false, false) };
+    bool useRenderFences{ instanceConfig.getOrDefault<bool>("useRenderFences", true, false) };
+    bool swapRenderFences{ instanceConfig.getOrDefault<bool>("swapRenderFences", false, false) };
 
     UniformFloatMap uniformParameters = {
         { "@width", [](int dim){ return static_cast<float>(Event::winWidth); } },
@@ -203,13 +187,22 @@ int main(int argc, char* argv[]) {
         pipeline.renderResolutionHeight = instanceConfig.getOrDefault<int>("height", Event::winHeight, false);
     }
 
+    GLsync frameFences[2] = { nullptr, nullptr };
+    int frameIndex = 0;
+
     pipeline.oneShotStep(uniformParameters);
 
     logger.logMessage(Logger::INFOI, "Running main cycle");
     while(!glfwWindowShouldClose(window)) {
         time = glfwGetTime();
 
-        if (time - frameTime >= 1. / frameRateCurrent) {
+        if (time - frameTime >= 1. / frameRate) {
+            if (useRenderFences && frameFences[frameIndex] != nullptr) {
+                glClientWaitSync(frameFences[frameIndex], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+                glDeleteSync(frameFences[frameIndex]);
+                frameFences[frameIndex] = nullptr;
+            }
+
             frameDelta = time - frameTime;
             frameTime = time;
 
@@ -312,14 +305,11 @@ int main(int argc, char* argv[]) {
 
             glfwSwapBuffers(window);
 
-            frameDeltaMin = glfwGetTime() - time;
-            if (dynamicFrameRate) {
-                frameRateCurrent = 1. / frameDelta;
-                if (frameDeltaMin < frameDelta * 0.5 && frameRateCurrent < frameRate) {
-                    frameRateCurrent += 0.1;
-                }
-                if (frameRateCurrent < 20.) {
-                    frameRateCurrent = frameRate;
+            if (useRenderFences) {
+                frameFences[frameIndex] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+
+                if (swapRenderFences) {
+                    frameIndex = (frameIndex + 1) % 2;
                 }
             }
         }
@@ -328,8 +318,7 @@ int main(int argc, char* argv[]) {
             infoTime = time;
 
             if (logFPS) {
-                logger.logMessage(Logger::INFO, "FPS (current / dynamic / max / unlock):  " + to_string((int)(1. / frameDelta)) +
-                    " / " + to_string((int)(frameRateCurrent)) + " / " + to_string((int)(frameRate)) + " / " + to_string((int)(1. / frameDeltaMin)));
+                logger.logMessage(Logger::INFO, "FPS (current / max):  " + to_string((int)(1. / frameDelta)) + " / " + to_string((int)(frameRate)));
             }
         }
     }

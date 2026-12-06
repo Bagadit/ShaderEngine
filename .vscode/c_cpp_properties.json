@@ -2,14 +2,15 @@
     "configurations": [
         {
             "name": "Win32",
-            "includePath": [
+            /*"includePath": [
                 "${workspaceFolder}/src/**",
                 "${workspaceFolder}/external/glfw/include",
                 "${workspaceFolder}/external/glad/include",
                 "${workspaceFolder}/external/glm",
                 "${workspaceFolder}/external/stb",
                 "${workspaceFolder}/external/json/nlohmann"
-            ],
+            ],*/
+            "compileCommands": "${workspaceFolder}/build/Release/compile_commands.json",
             "compilerPath": "C:/Files/Programs/mingw64/bin/g++.exe",
             "cppStandard": "c++20",
             "intelliSenseMode": "windows-gcc-x64"
