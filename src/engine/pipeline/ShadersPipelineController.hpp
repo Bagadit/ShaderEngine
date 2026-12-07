@@ -25,6 +25,7 @@ private:
         Shader shader;
         size_t texBufferOutID{ static_cast<size_t>(-1) };
         array<size_t, 16> texBurfferInIDs;
+        //uniform parameters names (not optimal, need to replace with ids)
         array<string, 16> uniformParameters;
     };
 
@@ -34,6 +35,7 @@ private:
         string name;
     };
 
+    //hesh maps with glConstantName-glConstantValue pairs for convinient in-config definition
     unordered_map<string, GLint> texFiltersMap;
     unordered_map<string, GLint> texWrapsMap;
 
@@ -41,12 +43,14 @@ private:
     unordered_map<string, GLint> texTypesMap;
     unordered_map<string, GLint> texInternalFormatsMap;
 
+    //worck frame buffer for intermediate rederings (all output textures attaches to it serially)
     GLuint frameBuffer;
 
     vector<PipelineShaderNode> oneShotNodes;
     vector<PipelineShaderNode> cycleNodes;
 
     vector<PiplineTexBuffer> texBuffers;
+    //hash map with bufferName-bufferInVectorId pairs
     unordered_map<string, size_t> texBuffersIdMap;
     size_t finalTexBufferID;
 
@@ -59,14 +63,14 @@ private:
     //get OpenGL constant by name string from hash map, if constant with given name does not exist - return default value and print warning
     GLint tryToGetConstant(json& subConfig, unordered_map<string, GLint>& constantsMap, const string& name, GLint defaultValue, const string warnDisplayName);
 
-    //load and compile specific shaders flow from files
+    //load, compile and set parameters for specific shaders flow from files
     void loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, const string& shaderNodesNaming);
 
-    //set input (and output?) textures attachment to specific shaders flow
+    //set input textures attachment to specific shaders flow
     void setNodesTextures(vector<PipelineShaderNode>& shaderNodes);
-    //set (or transmit?) uniform parameters attachment to shaders
+    //transmit uniform parameters to shaders
     void setNodesParameters(vector<PipelineShaderNode>& shaderNodes, const UniformFloatMap& parameters);
-    //execute shaders from given vactor one-by-one
+    //execute shaders from given vector one-by-one
     void runNodes(vector<PipelineShaderNode>& shaderNodes);
 
     //load OpenGL constants map from file
@@ -75,13 +79,14 @@ private:
 public:
     inline static Logger logger{"Pipeline"};
 
-    // target render resolution
+    // target render resolution (may differ from viewport resolution)
     int renderResolutionWidth{}, renderResolutionHeight{};
 
     //load and set all of pipeline data
     ShadersPipeline(const string& instancePath, const string& pipelineConfigName);
+    //VERY UNSAFE: destructor deletes frameBuffer, but copy constructors not removed and move constuctors not defined
 
-    //load (and set?) only(?) config provided data
+    //load and set only config provided data
     void loadConfig(const string& configPath);
 
     //load all required canstants maps
@@ -95,14 +100,14 @@ public:
     //load texture files to requesting texture buffers
     void loadTextureFiles();
 
-    //set input (and output?) textures attachment to all shaders
+    //set input textures attachment to all shaders
     void setNodesTextures();
 
     //execute one-shot shaders flow
     void oneShotStep(const UniformFloatMap& parameters);
     //execute cycle shaders flow
     void cycleStep(const UniformFloatMap& parameters);
-    //render final texture buffer to the main render buffer
+    //render final texture buffer to the main frame buffer
     void finalDraw(const Shader& shader);
 
     void destroyShaders();
