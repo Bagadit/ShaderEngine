@@ -1,3 +1,3 @@
 cd /d %~dp0
 cd ../../../
-ShaderEngine.exe basement
+ShaderEngine.exe demo_basement
