@@ -56,36 +56,53 @@ private:
 
     json config;
 
+    //get OpenGL constant by name string from hash map, if constant with given name does not exist - return default value and print warning
     GLint tryToGetConstant(json& subConfig, unordered_map<string, GLint>& constantsMap, const string& name, GLint defaultValue, const string warnDisplayName);
 
+    //load and compile specific shaders flow from files
     void loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, const string& shaderNodesNaming);
 
+    //set input (and output?) textures attachment to specific shaders flow
     void setNodesTextures(vector<PipelineShaderNode>& shaderNodes);
+    //set (or transmit?) uniform parameters attachment to shaders
     void setNodesParameters(vector<PipelineShaderNode>& shaderNodes, const UniformFloatMap& parameters);
+    //execute shaders from given vactor one-by-one
     void runNodes(vector<PipelineShaderNode>& shaderNodes);
 
+    //load OpenGL constants map from file
     void loadMap(const string& mapPath, unordered_map<string, GLint>& targetMap);
 
 public:
     inline static Logger logger{"Pipeline"};
 
+    // target render resolution
     int renderResolutionWidth{}, renderResolutionHeight{};
 
+    //load and set all of pipeline data
     ShadersPipeline(const string& instancePath, const string& pipelineConfigName);
 
+    //load (and set?) only(?) config provided data
     void loadConfig(const string& configPath);
 
+    //load all required canstants maps
     void loadMaps();
 
+    //texture buffers parameters initializetion
     void initTexBuffers();
 
+    //load and compile all shaders from files
     void loadShaderFiles();
+    //load texture files to requesting texture buffers
     void loadTextureFiles();
 
+    //set input (and output?) textures attachment to all shaders
     void setNodesTextures();
 
+    //execute one-shot shaders flow
     void oneShotStep(const UniformFloatMap& parameters);
+    //execute cycle shaders flow
     void cycleStep(const UniformFloatMap& parameters);
+    //render final texture buffer to the main render buffer
     void finalDraw(const Shader& shader);
 
     void destroyShaders();
