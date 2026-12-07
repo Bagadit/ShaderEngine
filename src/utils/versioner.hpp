@@ -10,9 +10,9 @@
 
 class Version {
 public:
-    int release;
-    int major;
-    int minor;
+    int release;    //to major
+    int major;      //to minor
+    int minor;      //to patch
 
     Version(int release, int major, int minor);
     Version(const std::string& raw, char divider);
