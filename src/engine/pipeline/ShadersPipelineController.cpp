@@ -6,6 +6,7 @@ ShadersPipeline::ShadersPipeline(const string& instancePath, const string& pipel
     this->instancePath = instancePath;
     glGenFramebuffers(1, &frameBuffer);
 
+    //make rectangle covers the entire screen (viewport) with uv-coords, which changes from 0.f to 1.f
     const float canvasVertices[] = {
         -1.f, -1.f,     0.f, 0.f,
         -1.f,  1.f,     0.f, 1.f,
@@ -31,6 +32,7 @@ void ShadersPipeline::loadConfig(const string& configPath) {
 
     std::ifstream configFile(configPath, std::ios::in);
     if (configFile.is_open()) {
+        //try to parse pipeline config file
         try{
             logger.logMessage(Logger::INFO, "Parsing pipeline config file");
             config = json::parse(configFile);
@@ -40,6 +42,7 @@ void ShadersPipeline::loadConfig(const string& configPath) {
             loadTextureFiles();
             setNodesTextures();
 
+            //try to read final texture buffer, which should render on screen
             if (config["finalTexBuffer"].is_string()) {
                 string buffer = config["finalTexBuffer"];
                 if (texBuffersIdMap.contains(buffer)) {
@@ -68,17 +71,17 @@ void ShadersPipeline::loadMap(const string& mapPath, unordered_map<string, GLint
 
     std::fstream mapFile(mapPath, std::ios::in);
     if (mapFile.is_open()) {
-        string name;
-        string idStr;
+        string name;    //map key is name
+        string idStr;    //map value is OpenGL constant
         while (!mapFile.eof()) {
-            mapFile >> name >> idStr;
+            mapFile >> name >> idStr;    //read name-constant pair
             GLint id{};
             try {
                 id = std::stoul(idStr, nullptr, 16);
                 if (targetMap.contains(name)) {
                     logger.logMessage(Logger::WARNING, "Map file \"" + mapPath + "\" : constant \"" + name + "\" - double definition detected");
                 }
-                targetMap[name] = id;
+                targetMap[name] = id;    //put pair to hash map
             } catch (std::invalid_argument) {
                 logger.logMessage(Logger::WARNING, "Map file \"" + mapPath + "\" : constant \"" + name + "\" has invalid argument");
             }
@@ -128,7 +131,7 @@ void ShadersPipeline::initTexBuffers() {
                 texName = to_string(id);
                 logger.logMessage(Logger::WARNING, "texBuffers[" + to_string(id) + "] does not have name, setted by default");
             }
-            texBuffersIdMap[texName] = id;
+            texBuffersIdMap[texName] = id;    //put givenTextureName-textureIdInVector to hash map
 
             GLint minFilter{ GL_LINEAR }, magFilter{ GL_LINEAR };
             minFilter = tryToGetConstant(bufferConfig, texFiltersMap, "minFilter", GL_LINEAR, texName);
@@ -153,6 +156,7 @@ void ShadersPipeline::initTexBuffers() {
                 texBuffers[id].texture.height = bufferConfig["height"];
             }
 
+            //warning if texture buffer resolution not defined by any source
             if (!isScrScale && (!isWidth || !isHeight) && !bufferConfig["texturePath"].is_string()) {
                 texBuffers[id].windowScale = 1.f;
                 logger.logMessage(Logger::WARNING, "texBuffers[" + to_string(id) + "] \"" + texName +
@@ -172,12 +176,14 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
             auto& nodeConfig = config[shaderNodesNaming][id];
 
             shaderNodes.emplace_back();
+            //set input texture ids out of texture buffers vector bounds, which signals that buffer not defined
             for (auto& id : shaderNodes.back().texBurfferInIDs) {
                 id = static_cast<size_t>(-1);
             }
 
             string vertPath{}, fragPath{};
 
+            //read vertex shader file path
             if (nodeConfig["vertPath"].is_string()) {
                 logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : reading vertPath");
                 vertPath = nodeConfig["vertPath"];
@@ -185,6 +191,7 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                 logger.logMessage(Logger::ERROR, shaderNodesNaming + "[" + to_string(id) + "] : vertPath not found or is not a string");
             }
 
+            //read fragment shader file path
             if (nodeConfig["fragPath"].is_string()) {
                 logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : reading fragPath");
                 fragPath = nodeConfig["fragPath"];
@@ -196,17 +203,21 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                 continue;
             }
 
+            //make paths relative to executable file (ShaderEngine.exe)
             vertPath = instancePath + vertPath;
             fragPath = instancePath + fragPath;
 
+            //compile shaders
             shaderNodes[id].shader.attachCompile(vertPath.c_str(), GL_VERTEX_SHADER);
             shaderNodes[id].shader.attachCompile(fragPath.c_str(), GL_FRAGMENT_SHADER);
             shaderNodes[id].shader.link();
 
+            //read input texture buffers
             if (nodeConfig["texBuffersIn"].is_array()) {
                 logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : reading texBuffersIn");
 
                 for (size_t i{}; i < nodeConfig["texBuffersIn"].size(); i++) {
+                    //check if given input texture buffers array size greater then program array size
                     if (i >= shaderNodes[id].texBurfferInIDs.size()) {
                         logger.logMessage(Logger::WARNING, shaderNodesNaming + "[" + to_string(id) + "] : texBuffersIn reached max size: " + to_string(shaderNodes[id].texBurfferInIDs.size()));
                         break;
@@ -215,6 +226,7 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                     if (nodeConfig["texBuffersIn"][i].is_string()) {
                         string texBufferIn = nodeConfig["texBuffersIn"][i];
 
+                        //get texture buffer vector id from hash map by name
                         if (texBuffersIdMap.contains(texBufferIn)) {
                             shaderNodes[id].texBurfferInIDs[i] = texBuffersIdMap[texBufferIn];
                         } else {
@@ -228,11 +240,13 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                 logger.logMessage(Logger::ERROR, shaderNodesNaming + "[" + to_string(id) + "] : texBuffersIn not found or is not an array");
             }
 
+            //read output texture buffer
             if (nodeConfig["texBufferOut"].is_string()) {
                 logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : reading texBufferOut");
 
                 string texBufferOut = nodeConfig["texBufferOut"];
 
+                //get texture buffer vector id from hash map by name
                 if (texBuffersIdMap.contains(texBufferOut)) {
                     shaderNodes[id].texBufferOutID = texBuffersIdMap[texBufferOut];
                 } else {
@@ -242,6 +256,7 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                 logger.logMessage(Logger::ERROR, shaderNodesNaming + "[" + to_string(id) + "] : texBufferOut not found or is not a string");
             }
 
+            //read list of transmitted uniform parameters
             if (nodeConfig["uniformParameters"].is_array()) {
                 logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : reading uniformParameters");
 
@@ -262,7 +277,7 @@ void ShadersPipeline::loadShaderFiles(vector<PipelineShaderNode>& shaderNodes, c
                 if (!nodeConfig["uniformParameters"].is_null()) {
                     logger.logMessage(Logger::WARNING, shaderNodesNaming + "[" + to_string(id) + "] : uniformParameters is not an array");
                 } else {
-                    logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : uniformParameters not cpecified");
+                    logger.logMessage(Logger::INFO, shaderNodesNaming + "[" + to_string(id) + "] : uniformParameters not specified");
                 }
             }
         }
@@ -285,6 +300,7 @@ void ShadersPipeline::setNodesTextures(vector<PipelineShaderNode>& shaderNodes) 
             size_t bufferID = shaderNodes[id].texBurfferInIDs[i];
 
             if (bufferID < texBuffers.size()) {
+                //texture buffer to shader attachments
                 shaderNodes[id].shader.setInt(texBuffers[bufferID].name.c_str(), i);
             }
         }
@@ -313,10 +329,13 @@ void ShadersPipeline::loadTextureFiles() {
 
             if (bufferConfig["texturePath"].is_string()) {
                 string filePath = bufferConfig["texturePath"];
+                //make path relative to executable file (ShaderEngine.exe)
                 filePath = instancePath + filePath;
                 if (format > 0) {
+                    //force format given from config if specified
                     texBuffers[id].texture.makeFromFile(filePath.c_str(), format, internalFormat);
                 } else {
+                    //set format by texture file if not specified in config
                     texBuffers[id].texture.makeFromFileAuto(filePath.c_str(), internalFormat);
                 }
             } else {
@@ -326,7 +345,7 @@ void ShadersPipeline::loadTextureFiles() {
                     texBuffers[id].texture.format = GL_RGBA;
                 }
                 texBuffers[id].texture.internalFormat = internalFormat;
-                texBuffers[id].texture.load();
+                texBuffers[id].texture.load();    //allocate GPU memory for texture buffer (not only load texture data)
             }
         }
     } else {
@@ -339,9 +358,9 @@ void ShadersPipeline::setNodesParameters(vector<PipelineShaderNode>& shaderNodes
         for (const auto& parameter : shaderNode.uniformParameters) {
             if (!parameter.empty()) {
                 string paramName;
-                int dims{ 1 };
+                int dims{ 1 };    //1 - float, 2 - vec2, 3 - vec3 (need to add vec4 and matriсes support)
                 if (parameter[0] >= 'A' && parameter[0] <= 'Z' || parameter[0] >= 'a' && parameter[0] <= 'z' || parameter[0] == '_') {
-                    paramName = parameter;
+                    paramName = parameter;    //placeholder, not finished!
                 } else {
                     size_t p = parameter.find('#');
                     paramName = parameter.substr(1, p - 1);
@@ -355,6 +374,7 @@ void ShadersPipeline::setNodesParameters(vector<PipelineShaderNode>& shaderNodes
                     }
                 }
 
+                //get actual parameter value and transmit to shader program by name (not optimal, need to transmit parameters by in-shader location)
                 if (parameters.contains(parameter)) {
                     switch (dims) {
                         case 1: shaderNode.shader.setFloat(paramName.c_str(), parameters.at(parameter)(0)); break;
@@ -372,6 +392,7 @@ void ShadersPipeline::setNodesParameters(vector<PipelineShaderNode>& shaderNodes
                     logger.logMessage(Logger::ERROR, "Parameter " + parameter + " not found");
 
                     std::cout << "There are all available parameters:\n";
+                    //print all engine defined parameters names for help
                     for (auto it{ parameters.begin() }; it != parameters.end(); it++) {
                         std::cout << it->first << '\n';
                     }
@@ -384,14 +405,16 @@ void ShadersPipeline::setNodesParameters(vector<PipelineShaderNode>& shaderNodes
 
 void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
     GLint lastUsedFBO;
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &lastUsedFBO);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &lastUsedFBO);    //save currently active frame buffer
 
     for (size_t id{}; id < shaderNodes.size(); id++) {
         size_t bufferOutID = shaderNodes[id].texBufferOutID;
 
         if (bufferOutID < texBuffers.size()) {
             float wScale = texBuffers[bufferOutID].windowScale;
+            
             bool isImage = config["texBuffers"][bufferOutID]["texturePath"].is_string();
+            //check if texture buffer should scale by render (viewport) resolution
             if (wScale > 0.f && !isImage) {
                 if (renderResolutionWidth > 0 && renderResolutionHeight > 0) {
                     texBuffers[bufferOutID].texture.width = (GLsizei)(wScale * (float)renderResolutionWidth);
@@ -400,14 +423,17 @@ void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
                     texBuffers[bufferOutID].texture.width = (GLsizei)(wScale * (float)Event::winWidth);
                     texBuffers[bufferOutID].texture.height = (GLsizei)(wScale * (float)Event::winHeight);
                 }
+                //reallocate texture buffer in GPU memory (not optimal, should reallocate only if resolution changed)
                 texBuffers[bufferOutID].texture.load();
             }
 
+            //attach output texture buffer for render to it
             glBindFramebuffer(GL_FRAMEBUFFER, frameBuffer);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texBuffers[bufferOutID].texture.getID(), 0);
 
             glViewport(0, 0, texBuffers[bufferOutID].texture.width, texBuffers[bufferOutID].texture.height);
 
+            //attach input texture buffers
             for (size_t i{}; i < shaderNodes[id].texBurfferInIDs.size(); i++) {
                 size_t bufferInID = shaderNodes[id].texBurfferInIDs[i];
 
@@ -416,8 +442,10 @@ void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
                 }
             }
 
+            //invoke render to texture
             canvas.draw(&shaderNodes[id].shader);
 
+            //if output texture buffer uses mipmapping - regenerate mipmaps after updating it
             GLint minFilter = texBuffers[bufferOutID].texture.minFilter;
             if (minFilter == GL_NEAREST_MIPMAP_NEAREST ||
                 minFilter == GL_LINEAR_MIPMAP_NEAREST ||
@@ -431,6 +459,7 @@ void ShadersPipeline::runNodes(vector<PipelineShaderNode>& shaderNodes) {
             logger.logMessage(Logger::ERROR, "Shader[" + to_string(id) + "]: wrong texBufferOutID (" + to_string(bufferOutID) + ")");
         }
     }
+    //return to last used framebuffer and standart viewport settings (not safe, need return to last viewport settings)
     glBindFramebuffer(GL_FRAMEBUFFER, lastUsedFBO);
     glViewport(0, 0, Event::winWidth, Event::winHeight);
 }
