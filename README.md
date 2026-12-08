@@ -245,10 +245,10 @@ The "`@`" letter is source specifier (now only engine variables available), and 
 layout(location = /*any vacant number*/) uniform float time;
 layout(location = /*any vacant number*/) uniform vec3 cameraPosition;
 ```
-Explicit location definition for uniforms was not necessary in OpenGL4.6 (as I tested on my system), but glsLangValidator which i used for syntax highlighting reports implicit uniform location definition as error.
+Explicit location definition for uniforms was not necessary in OpenGL4.6 (as I tested on my system), but shader validator which i used for syntax highlighting reports implicit uniform location definition as error.
 
 The engine provides custom method to include files in another file. To make this you should write:
 ```glsl
 //@include "relative\path\to\file"
 ```
-Yes, comment specifier `//` is a part of keyword `//@include`. It is designed this way so that glsLangValidator do not annoy user due to the highlight unknown keyword. Also `//@include` chosen instead of `//#include` to separate visually from commented existing glsl provided directives.
+Yes, comment specifier `//` is a part of keyword `//@include`. It is designed this way so that shader validator do not annoy user due to the highlight unknown keyword. Also `//@include` chosen instead of `//#include` to separate visually from commented existing glsl provided directives.
