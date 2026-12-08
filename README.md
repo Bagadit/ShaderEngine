@@ -67,7 +67,7 @@ When an *instance* is running, the following controls are available:
 - **Comma/Period ("<"/">" symbols)** - slow down/speed up time (x2 per press); *
 - **numpad / and numpad \*** - decrease/increase the scale parameter; *
 - **numpad - and numpad +** - decrease/increase the shift parameter; *
-- **F1** - make a screenshot (this will rerun the entire pipeline in the screenshot resolution).
+- **F1** - make a screenshot (this will rerun the entire pipeline in the screenshot render resolution).
 - **H** - print list of engine provided uniform parameters
 
 \* Most controls do not affect the application by default, but change shader uniform parameters (see the **Available uniform variables** section).
@@ -88,21 +88,29 @@ The config file "**instanceConfig.json**" defines the basic properties of an *in
     "height": 720,
     "screenshotWidth": 1920,
     "screenshotHeight": 1080,
-    "frameRate": 165.0,
+    "screenshotSuperRes": 2.0,
+    "frameRate": 120.0,
     "infoRate": 0.5,
-    "logFPS": true
+    "logFPS": true,
+    "useRenderFences": true,
+    "swapRenderFences": false,
+    "glfwSwapInterval": 1
 }
 ```
 
 - `"fullscreen"` is optional (set to **false** by default), enables or disables a fullscreen mode (takes full control of the primary monitor, not recommended).
 - `"borderless"` enables or disables a entire-screen mode with borderless window (visually similar to fullscreen, but more convenient for switching between windows).
-- `"width"` and `"height"` defines render resolution (in non-entire-screen windowed mode window size equals to render resolution).
-- `"screenshotWidth"` and `"screenshotHeight"` define the screenshot render resolution.
+- `"width"` and `"height"` is optional if application runs on entire screen (set to screen size by default), defines render resolution (in non-entire-screen windowed mode: window size = render resolution).
+- `"screenshotWidth"` and `"screenshotHeight"` define the screenshot file resolution.
+- `"screenshotSuperRes"` is optional (set to **1.0** by default) defines the screenshot render resolution multiplier (render resolution = file resolution * resolution multiplier)
 - `"frameRate"` defines the maximum frame rate limit (FPS).
 - `"infoRate"` defines the frequency of periodic console logging.
 - `"logFPS"` enables or disables current frame rate logging.
+- `"useRenderFences"` is optional (set to **true** by default), enables or disables frame synchronization for inputlag reduction.
+- `"swapRenderFences"` is optional (set to **false** by default), enables or disables double fence mode (may slightly increase FPS in some cases but increases inputlag too).
+- `"glfwSwapInterval"` is optional (set to **1** by default), 1 - v-sync enabled, 0 - v-sync disabled (check GLFW documentation for other modes).
 
-If `"fullscreen"` or `"borderless"` mode is enabled, `"width"` and `"height"` are set automatically to the primary monitor resolution. The order of parameters in the presented block does not matter.
+The order of parameters in the presented block does not matter.
 
 The pipeline config file "**pipelineConfig.json**" describes how the application should manage shaders and texture buffers. The basic file structure is presented below:
 
@@ -170,7 +178,7 @@ The order of parameters in the presented block does not matter.
 
 - `"name"` defines the name of the *texture buffer* used to reference this texture in the config file or shader code.
 - `"texturePath"` is optional (`"width"` and `"height"` or `"screenScale"` are required if it is not specified). It defines the relative file path in the instance folder from which to load the texture into the buffer. It also sets the buffer size to the image file resolution.
-- `"screenScale"` is optional (`"width"` and `"height"` or `"texturePath"` are required if it is not specified). It defines the proportion of the buffer size relative to the current rendering resolution (for example, if defined `"screenScale": 1.0`, the buffer size will be equal to the window size or the screenshot target resolution when a screenshot is triggered).
+- `"screenScale"` is optional (`"width"` and `"height"` or `"texturePath"` are required if it is not specified). It defines the proportion of the buffer size relative to the current rendering resolution (for example, if defined `"screenScale": 1.0`, the buffer size will be equal to the current render resolution).
 - `"width"` and `"height"` are optional (`"screenScale"` or `"texturePath"` are required if they are not specified). They define the constant size of the buffer.
 - `"magFilter"` is optional (**GL_LINEAR** by default) and defines an OpenGL texture upscale filtering mode (see **texFilter.txt** in the **openGLMaps** folder for valid constant names).
 - `"minFilter"` is optional (**GL_LINEAR** by default) and defines an OpenGL texture downscale filtering mode (see **texFilter.txt** in the **openGLMaps** folder for valid constant names).
@@ -215,7 +223,7 @@ Application running sequence:
 5. The *cycle shaders* are run in sequence, as ordered in the `"cycleShaders"` array.
 6. Step 5 is repeated every frame.
 
-### Available uniform variables
+### Available uniform variables and glsl helpers
 
 - `"@width"` - current render buffer width in pixels (window or screenshot resolution);
 - `"@height"` - current render buffer height in pixels (window or screenshot resolution);
@@ -234,7 +242,13 @@ Application running sequence:
 
 The "`@`" letter is source specifier (now only engine variables available), and "`#<number>`" is dimensions specifier. To use uniform variable in shader you should enable it in **pipelineConfig.json** and define it in shader with the same name (without "`@`" and "`#<number>`" specifiers) as uniform with corresponding float data type. For example to access `"@time"` and `"@cameraPosition#3"` in shader you should write:
 ```glsl
-layout(location = <any vacant number 0>) uniform float time;
-layout(location = <any vacant number 1>) uniform vec3 cameraPosition;
+layout(location = /*any vacant number*/) uniform float time;
+layout(location = /*any vacant number*/) uniform vec3 cameraPosition;
 ```
 Explicit location definition for uniforms was not necessary in OpenGL4.6 (as I tested on my system), but glsLangValidator which i used for syntax highlighting reports implicit uniform location definition as error.
+
+The engine provides custom method to include files in another file. To make this you should write:
+```glsl
+//@include "relative\path\to\file"
+```
+Yes, comment specifier `//` is a part of keyword `//@include`. It is designed this way so that glsLangValidator do not annoy user due to the highlight unknown keyword. Also `//@include` chosen instead of `//#include` to separate visually from commented existing glsl provided directives.
