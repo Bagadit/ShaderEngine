@@ -21,20 +21,23 @@ using std::cout, std::cin;
 using std::string, std::to_string;
 using nlohmann::json;
 
+//need to compress main function
 int main(int argc, char* argv[]) {
     Version projectVersion(0, 1, 1);
 
-    std::system("cls");
+    std::system("cls");    //enaible colored text with special characters
 
     Logger logger("Global");
     cout << "\n\n";
 
     string instanceName{};
 #ifdef DEBUG
+    //shortcut to DEBUG instance in debug mode
     instanceName = "DEBUG";
 
     ShadersPipeline::logger.setMesTypeEnaible(Logger::DEBUG0, true);
 #else
+    //get instance name as console argument if specified or ask user otherwise
     if (argc >= 2) {
         instanceName = argv[1];
     } else {
@@ -63,6 +66,7 @@ int main(int argc, char* argv[]) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     if (borderless) {
+        //make window on entire screen without fullscreen mode enabling
         glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
     }
 
@@ -70,6 +74,7 @@ int main(int argc, char* argv[]) {
     const GLFWvidmode* videoMode = glfwGetVideoMode(primaryMonitor);
     GLFWwindow* window;
 
+    //set viewport resolution to screen resolution if application should run on entire screen or set to window target size otherwise
     if (fullscreen || borderless) {
         Event::init(videoMode->width, videoMode->height);
     } else {
@@ -91,6 +96,7 @@ int main(int argc, char* argv[]) {
 
     glfwMakeContextCurrent(window);
 
+    //set frame swap mode: 1 - v-sync enabled, 0 - v-sync disabled (also supports 2 and -1 modes as write in documentation, but I don't see any difference)
     glfwSwapInterval(instanceConfig.getOrDefault<int>("glfwSwapInterval", 1, false));
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -101,14 +107,15 @@ int main(int argc, char* argv[]) {
     glfwSetFramebufferSizeCallback(window, frameBufferSizeCallback);
     glfwSetScrollCallback(window, scrollCallback);
 
+    //simple common shader, which only draws final texture buffer on screen (need to be move definition into ShadersPipeline)
     Shader finalShader;
     finalShader.attachCompile("resources\\commonShaders\\finalShader.vert", GL_VERTEX_SHADER);
     finalShader.attachCompile("resources\\commonShaders\\finalShader.frag", GL_FRAGMENT_SHADER);
     finalShader.link();
 
-    glm::vec2 planeOffset{};
-    float scaleParameter{ 1.f };
-    float shiftParameter{};
+    glm::vec2 planeOffset{};    //optional shaders uniform parameter
+    float scaleParameter{ 1.f };    //optional shaders uniform parameter
+    float shiftParameter{};    //optional shaders uniform parameter
 
     glm::vec2 cursorPosition{};
 
@@ -116,18 +123,18 @@ int main(int argc, char* argv[]) {
     double cameraSpeed = 1.f;
     float cameraSensivity = 0.1f;
 
-    double time{};
+    double time{};    //real time from application startup
 
-    float timeMod{};
-    float timeSpeed{ 1.f };
+    float timeMod{};    //time parameter, which can be expand or compress (for shader uniform)
+    float timeSpeed{ 1.f };    //timeMod speed multiplier (1 - timeMode current same as real time)
 
-    double frameRate{ instanceConfig.getOrDefault<double>("frameRate", 60.) };
+    double frameRate{ instanceConfig.getOrDefault<double>("frameRate", 60.) };    //maximum FPS
     double frameTime{};
     double frameDelta{};
 
     bool logFPS{ instanceConfig.getOrDefault<bool>("logFPS", false) };
     double infoTime{};
-    double infoRate{ instanceConfig.getOrDefault<double>("infoRate", 1.) };
+    double infoRate{ instanceConfig.getOrDefault<double>("infoRate", 1.) };    //main loop logging period
 
     int screenshotWidth{ instanceConfig.getOrDefault<int>("screenshotWidth", Event::winWidth) };
     int screenshotHeight{ instanceConfig.getOrDefault<int>("screenshotHeight", Event::winHeight) };
@@ -136,6 +143,10 @@ int main(int argc, char* argv[]) {
     bool useRenderFences{ instanceConfig.getOrDefault<bool>("useRenderFences", true, false) };
     bool swapRenderFences{ instanceConfig.getOrDefault<bool>("swapRenderFences", false, false) };
 
+    //many variables need to be united in struct
+
+    //all engine provided uinform parameters as functions
+    //returns actual parameter value without any other synchronization necessity (not optimal, need to rework and simplify)
     UniformFloatMap uniformParameters = {
         { "@width", [](int dim){ return static_cast<float>(Event::winWidth); } },
         { "@height", [](int dim){ return static_cast<float>(Event::winHeight); } },
@@ -183,10 +194,12 @@ int main(int argc, char* argv[]) {
     ShadersPipeline pipeline(instancePath, "pipelineConfig.json");
 
     if ((fullscreen || borderless) && instanceConfig.version >= Version(0, 1, 1)) {
+        //user can set render resolution differ from viewport resolution instead of setting window size if application runs on entire screen
         pipeline.renderResolutionWidth = instanceConfig.getOrDefault<int>("width", Event::winWidth, false);
         pipeline.renderResolutionHeight = instanceConfig.getOrDefault<int>("height", Event::winHeight, false);
     }
 
+    //frame synchronizators for inputlag reduction
     GLsync frameFences[2] = { nullptr, nullptr };
     int frameIndex = 0;
 
@@ -197,6 +210,7 @@ int main(int argc, char* argv[]) {
         time = glfwGetTime();
 
         if (time - frameTime >= 1. / frameRate) {
+            //wait for last frame render finishes for inputlag reduction
             if (useRenderFences && frameFences[frameIndex] != nullptr) {
                 glClientWaitSync(frameFences[frameIndex], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
                 glDeleteSync(frameFences[frameIndex]);
@@ -208,6 +222,7 @@ int main(int argc, char* argv[]) {
 
             timeMod += frameDelta * timeSpeed;
 
+            //user input update
             glfwPollEvents();
             Event::update(window);
             freeCamera.updateAspect();
@@ -226,6 +241,7 @@ int main(int argc, char* argv[]) {
                 pipeline.oneShotStep(uniformParameters);
             }
 
+            //print all available uniform parameters
             if (Event::keyPressed[GLFW_KEY_H]) {
                 cout << "\033[32m" << "Engine uniform parameters:\n";
                 for (auto it{ uniformParameters.begin() }; it != uniformParameters.end(); it++) {
@@ -303,11 +319,15 @@ int main(int argc, char* argv[]) {
                 pipeline.finalDraw(finalShader);
             }
 
+            //user input need to be united
+
             glfwSwapBuffers(window);
 
+            //make frame synchronizator for inputlag reduction
             if (useRenderFences) {
                 frameFences[frameIndex] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 
+                //use double fence swapping if enabled
                 if (swapRenderFences) {
                     frameIndex = (frameIndex + 1) % 2;
                 }
