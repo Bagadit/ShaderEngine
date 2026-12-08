@@ -49,8 +49,8 @@ When an *instance* is running, the following controls are available:
 
 - **Esc** - close the application;
 - **R** - restart *one-shot shaders*;
-- **LShift+R** - reload texture files and restart *one-shot shaders*;
-- **Alt+LShift+R** - reload and recompile all shaders, reload texture files, and restart *one-shot shaders*;
+- **LShift+R** - reload textures files and restart *one-shot shaders*;
+- **Alt+R** - reload and recompile all shaders, reload textures files, and restart *one-shot shaders*;
 - **Left Mouse Button** - switch free camera mode on/off (in this mode, the cursor disappears and is locked in the center, and you can rotate the camera by moving the mouse);
 - **Right Mouse Button** - rotate the camera by moving the mouse without entering free camera mode; *
 - **W/S** - move the free camera forward/backward; *
@@ -68,6 +68,7 @@ When an *instance* is running, the following controls are available:
 - **numpad / and numpad \*** - decrease/increase the scale parameter; *
 - **numpad - and numpad +** - decrease/increase the shift parameter; *
 - **F1** - make a screenshot (this will rerun the entire pipeline in the screenshot resolution).
+- **H** - print list of engine provided uniform parameters
 
 \* Most controls do not affect the application by default, but change shader uniform parameters (see the **Available uniform variables** section).
 
@@ -93,9 +94,9 @@ The config file "**instanceConfig.json**" defines the basic properties of an *in
 }
 ```
 
-- `"fullscreen"` enables or disables a GLFW fullscreen mode (takes full control of the primary monitor, not recommended).
-- `"borderless"` enables or disables a GLFW borderless window mode (similar to fullscreen, but more convenient for switching between windows).
-- `"width"` and `"height"` defines the window size for non-fullscreen and non-borderless mode.
+- `"fullscreen"` is optional (set to **false** by default), enables or disables a fullscreen mode (takes full control of the primary monitor, not recommended).
+- `"borderless"` enables or disables a entire-screen mode with borderless window (visually similar to fullscreen, but more convenient for switching between windows).
+- `"width"` and `"height"` defines render resolution (in non-entire-screen windowed mode window size equals to render resolution).
 - `"screenshotWidth"` and `"screenshotHeight"` define the screenshot render resolution.
 - `"frameRate"` defines the maximum frame rate limit (FPS).
 - `"infoRate"` defines the frequency of periodic console logging.
